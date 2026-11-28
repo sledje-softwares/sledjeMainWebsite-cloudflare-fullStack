@@ -1,0 +1,392 @@
+---
+/**
+ * Chat-style enquiry box in the hero.
+ * ---------------------------------------------------------------
+ * Looks like a chat, but no AI is involved: the message is sent to
+ * the team via the same POST /api/interest handler as the contact
+ * form (src/worker.ts), so it's saved to KV and emailed.
+ *
+ * Layout (ChatGPT-style): a slim bar — the input, and an arrow
+ * button at the far right on the same line. The input starts one
+ * line tall and grows as you type (up to a limit). Message bubbles
+ * stack above the bar.
+ *
+ * Flow:
+ *   1. Visitor describes their process → arrow (Enter; Shift+Enter
+ *      for a new line).
+ *   2. Their message shows as a bubble; we ask where to reply.
+ *   3. Email → arrow (or "Send without email") → confirmation bubble.
+ *
+ * Bubbles are built with textContent only, never innerHTML.
+ * The placeholder follows the hero's rotating pain point (listens
+ * for the `hero:pain` event dispatched by Hero.astro).
+ */
+const defaultPlaceholder = 'Describe a process that’s slowing you down…';
+---
+
+<div class="chat" data-chat>
+  <div class="chat-log" data-chat-log aria-live="polite"></div>
+
+  <form class="chat-form" data-chat-form novalidate>
+    <div class="composer">
+      <div class="chat-step" data-chat-step="message">
+        <label for="chat-message" class="sr-only">Describe a process that’s slowing you down</label>
+        <textarea
+          id="chat-message"
+          name="problem"
+          rows="1"
+          maxlength="4000"
+          placeholder={defaultPlaceholder}
+          data-default-placeholder={defaultPlaceholder}></textarea>
+      </div>
+
+      <div class="chat-step" data-chat-step="email" hidden>
+        <label for="chat-email" class="sr-only">Your email, so we can reply</label>
+        <input id="chat-email" name="email" type="email" autocomplete="email" maxlength="320" placeholder="you@company.com" />
+      </div>
+
+      <button type="submit" class="chat-send" data-chat-send aria-label="Send">
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <path d="M4 10h11M11 5.5 15.5 10 11 14.5" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Honeypot: hidden from people and screen readers. -->
+    <div class="sr-only" aria-hidden="true">
+      <label for="chat-company">Leave this field blank</label>
+      <input id="chat-company" name="company" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+
+    <div class="chat-below">
+      <p class="chat-status" role="status" data-chat-status></p>
+      <button type="button" class="chat-skip" data-chat-skip hidden>Send without email</button>
+    </div>
+  </form>
+</div>
+
+<style>
+  .chat {
+    width: 100%;
+    max-width: var(--chat-width);
+    margin-top: var(--space-sm);
+    text-align: left;
+  }
+
+  /* ---------- Bubbles (above the bar) ---------- */
+  .chat-log {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+  }
+
+  .chat-log:not(:empty) {
+    margin-bottom: var(--space-sm);
+  }
+
+  .chat-log :global(.bubble) {
+    max-width: 85%;
+    padding: var(--space-2xs) var(--space-sm);
+    border-radius: var(--radius-lg);
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    animation: bubble-in var(--duration-base) var(--ease-out);
+  }
+
+  .chat-log :global(.bubble-user) {
+    align-self: flex-end;
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--color-text);
+    border-bottom-right-radius: var(--radius-sm);
+  }
+
+  .chat-log :global(.bubble-team) {
+    align-self: flex-start;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    color: var(--color-text);
+    border-bottom-left-radius: var(--radius-sm);
+  }
+
+  @keyframes bubble-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-3xs));
+    }
+  }
+
+  /* ---------- The slim bar ---------- */
+  .composer {
+    display: flex;
+    align-items: flex-end; /* arrow stays bottom-right as the input grows */
+    gap: var(--space-xs);
+    padding: var(--space-3xs) var(--space-3xs) var(--space-3xs) var(--space-md);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-chat);
+    box-shadow: 0 var(--space-3xs) var(--space-md) color-mix(in srgb, var(--color-text) 7%, transparent);
+    transition: border-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .composer:focus-within {
+    border-color: var(--color-primary);
+  }
+
+  .chat-step {
+    flex: 1;
+    min-width: 0;
+    align-self: center;
+  }
+
+  textarea,
+  input[type='email'] {
+    display: block;
+    width: 100%;
+    padding: var(--space-2xs) 0;
+    background: transparent;
+    border: 0;
+    color: var(--color-text);
+    font-size: var(--font-size-body);
+    line-height: 1.5;
+    resize: none;
+  }
+
+  textarea {
+    max-height: var(--chat-input-max);
+    overflow-y: auto;
+  }
+
+  textarea:focus-visible,
+  input[type='email']:focus-visible {
+    outline: none; /* the whole bar shows focus instead */
+  }
+
+  textarea::placeholder,
+  input::placeholder {
+    color: var(--color-text-muted);
+    /* One line in the slim bar; long examples trail off. */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Opposite of the navbar CTA: outlined, not filled. */
+  .chat-send {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: var(--tap-target);
+    height: var(--tap-target);
+    padding: 0;
+    background: transparent;
+    color: var(--color-primary);
+    border: 0;
+    box-shadow: inset 0 0 0 1.5px var(--color-primary);
+    border-radius: var(--radius-full);
+    cursor: pointer;
+    transition:
+      transform var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard),
+      opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  .chat-send svg {
+    width: var(--space-md);
+    height: var(--space-md);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .chat-send:hover {
+    transform: translateY(-1px);
+    background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  }
+
+  .chat-send:active {
+    transform: none;
+  }
+
+  .chat-send:disabled {
+    cursor: progress;
+    opacity: 0.5;
+  }
+
+  /* ---------- Under the bar ---------- */
+  .chat-below {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs);
+    padding-inline: var(--space-md);
+  }
+
+  .chat-below:has(.chat-status:empty):has(.chat-skip[hidden]) {
+    display: none;
+  }
+
+  .chat-status {
+    margin-top: var(--space-2xs);
+    color: var(--color-primary);
+    font-size: var(--font-size-small);
+  }
+
+  .chat-skip {
+    margin-top: var(--space-2xs);
+    margin-left: auto;
+    padding: var(--space-3xs) 0;
+    background: none;
+    border: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    font-weight: 400;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .chat-skip:hover {
+    color: var(--color-text);
+  }
+
+  [data-chat][data-done] .chat-form {
+    display: none;
+  }
+
+  [data-chat][data-done] .chat-log {
+    margin-bottom: 0;
+  }
+</style>
+
+<script>
+  const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  const chat = document.querySelector<HTMLElement>('[data-chat]');
+  const form = chat?.querySelector<HTMLFormElement>('[data-chat-form]');
+  const log = chat?.querySelector<HTMLElement>('[data-chat-log]');
+  const message = chat?.querySelector<HTMLTextAreaElement>('#chat-message');
+  const email = chat?.querySelector<HTMLInputElement>('#chat-email');
+  const honeypot = chat?.querySelector<HTMLInputElement>('#chat-company');
+  const messageStep = chat?.querySelector<HTMLElement>('[data-chat-step="message"]');
+  const emailStep = chat?.querySelector<HTMLElement>('[data-chat-step="email"]');
+  const skip = chat?.querySelector<HTMLButtonElement>('[data-chat-skip]');
+  const send = chat?.querySelector<HTMLButtonElement>('[data-chat-send]');
+  const status = chat?.querySelector<HTMLElement>('[data-chat-status]');
+
+  if (chat && form && log && message && email && honeypot && messageStep && emailStep && skip && send && status) {
+    let step: 'message' | 'email' = 'message';
+    let problem = '';
+    let sending = false;
+
+    const bubble = (text: string, from: 'user' | 'team') => {
+      const el = document.createElement('p');
+      el.className = `bubble bubble-${from}`;
+      el.textContent = text;
+      log.append(el);
+    };
+
+    const setStatus = (text: string) => {
+      status.textContent = text;
+    };
+
+    // Grow with the text, ChatGPT-style; CSS max-height caps it and
+    // the textarea scrolls beyond that.
+    const autoGrow = () => {
+      message.style.height = 'auto';
+      message.style.height = `${message.scrollHeight}px`;
+    };
+    message.addEventListener('input', autoGrow);
+
+    // Placeholder follows the hero's rotating pain point, but only
+    // while the box is untouched.
+    document.addEventListener('hero:pain', (event) => {
+      const text = (event as CustomEvent<{ text: string }>).detail?.text;
+      if (!text || step !== 'message' || message.value || document.activeElement === message) return;
+      message.placeholder = `e.g. ${text}`;
+    });
+    message.addEventListener('focus', () => {
+      message.placeholder = message.dataset.defaultPlaceholder ?? '';
+    });
+
+    // Chat convention: Enter sends, Shift+Enter adds a new line.
+    message.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    const setSending = (on: boolean) => {
+      sending = on;
+      send.disabled = on;
+      skip.disabled = on;
+      send.setAttribute('aria-label', on ? 'Sending' : 'Send');
+    };
+
+    const submit = async (withEmail: boolean) => {
+      if (sending) return;
+      const address = withEmail ? email.value.trim() : '';
+
+      if (withEmail && (!address || !EMAIL_PATTERN.test(address))) {
+        setStatus(address ? 'That email address looks off.' : 'Add an email, or send without one.');
+        email.focus();
+        return;
+      }
+
+      setSending(true);
+      setStatus('');
+
+      try {
+        const response = await fetch('/api/interest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ problem, email: address, company: honeypot.value }),
+        });
+        if (!response.ok) throw new Error('Request failed');
+
+        if (address) bubble(address, 'user');
+        bubble(
+          address
+            ? `Thanks — a person from our team will read this and reply to ${address}.`
+            : 'Thanks — a person from our team will read this. Without an email we can’t reply, but it still helps.',
+          'team',
+        );
+        chat.toggleAttribute('data-done', true);
+      } catch {
+        setStatus('That didn’t go through. Please try again in a moment.');
+      } finally {
+        if (!chat.hasAttribute('data-done')) setSending(false);
+        else sending = false;
+      }
+    };
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+
+      if (step === 'message') {
+        problem = message.value.trim();
+        if (!problem) {
+          setStatus('Tell us a little about the process first.');
+          message.focus();
+          return;
+        }
+        setStatus('');
+        bubble(problem, 'user');
+        bubble('Got it. Where should we reply?', 'team');
+        step = 'email';
+        messageStep.hidden = true;
+        emailStep.hidden = false;
+        skip.hidden = false;
+        email.focus();
+        return;
+      }
+
+      submit(true);
+    });
+
+    skip.addEventListener('click', () => submit(false));
+  }
+</script>

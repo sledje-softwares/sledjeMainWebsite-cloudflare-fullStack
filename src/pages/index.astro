@@ -4,14 +4,33 @@ import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
 import InterestForm from '../components/InterestForm.astro';
 import Footer from '../components/Footer.astro';
+
+// PLACEHOLDER sections so the navbar's links, scroll behaviour and
+// current-section underline can be tested. Each gets replaced by
+// its own component as the content is written.
+const placeholders = [
+  { id: 'process', eyebrow: 'How we work', title: 'Understand, map, redesign, build, support' },
+  { id: 'about', eyebrow: 'About', title: 'Who we are' },
+];
 ---
 
 <Layout>
 	<div class="page">
 		<Header />
-		<main>
+		<main id="main" tabindex="-1">
 			<Hero />
-			<InterestForm />
+			<div class="column">
+				{
+					placeholders.map((section) => (
+						<section id={section.id} class="placeholder" aria-labelledby={`${section.id}-heading`}>
+							<p class="eyebrow">{section.eyebrow}</p>
+							<h2 id={`${section.id}-heading`}>{section.title}</h2>
+							<p class="placeholder-note">Placeholder — content coming next.</p>
+						</section>
+					))
+				}
+				<InterestForm />
+			</div>
 		</main>
 		<Footer />
 	</div>
@@ -27,8 +46,44 @@ import Footer from '../components/Footer.astro';
 	main {
 		flex: 1;
 		width: 100%;
+	}
+
+	main:focus {
+		outline: none;
+	}
+
+	.column {
 		max-width: var(--content-width);
 		margin-inline: auto;
-		padding-inline: var(--space-md);
+		padding-inline: var(--space-sm);
+	}
+
+	.placeholder {
+		min-height: 60vh;
+		padding-block: var(--space-2xl);
+		border-top: 1px solid var(--color-border);
+	}
+
+	.eyebrow {
+		margin-bottom: var(--space-2xs);
+		color: var(--color-primary);
+		font-size: var(--font-size-caption);
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+
+	h2 {
+		font-family: var(--font-display);
+		font-size: var(--font-size-heading);
+		font-weight: 500;
+	}
+
+	.placeholder-note {
+		margin-top: var(--space-sm);
+		padding: var(--space-sm);
+		border: 1px dashed var(--color-border);
+		border-radius: var(--radius-md);
+		color: var(--color-text-muted);
 	}
 </style>

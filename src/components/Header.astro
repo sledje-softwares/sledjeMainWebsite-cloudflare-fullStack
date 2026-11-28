@@ -1,48 +1,527 @@
 ---
-import wordmark from '../assets/brand/wordmark-full-j-oxblood.svg';
+/**
+ * Site header + navigation.
+ * ---------------------------------------------------------------
+ * - At the top of the page it has no background, so it blends into
+ *   the hero's glow.
+ * - Once scrolled, it picks up a frosted surface and a hairline.
+ * - Scrolling down slides it out of view; scrolling up, moving the
+ *   pointer to the top edge, or tabbing into it lowers it back.
+ * - Below 48rem the links collapse into a hamburger menu.
+ *
+ * The wordmark SVG is inlined (not an <img>) so its two fills can
+ * follow the theme via --color-wordmark-ink / --color-wordmark-accent.
+ * The source file in assets/brand is never edited.
+ */
+import wordmarkRaw from '../assets/brand/wordmark-full-j-oxblood.svg?raw';
+
+const wordmarkSvg = wordmarkRaw
+  .replace(/fill="#1A2430"/gi, 'fill="var(--color-wordmark-ink)"')
+  .replace(/fill="#5C1A1A"/gi, 'fill="var(--color-wordmark-accent)"')
+  .replace(/\srole="img"/, '')
+  .replace(/\saria-label="[^"]*"/, '')
+  .replace('<svg', '<svg class="wordmark" aria-hidden="true" focusable="false"');
+
+// "/#id" rather than "#id" so the links keep working from future
+// pages (e.g. /work/<project>) and scroll in place on the home page.
+const links = [
+  { href: '/#work', label: 'Impact' },
+  { href: '/#process', label: 'Practices' },
+  { href: '/#about', label: 'Explore' },
+];
+
+const cta = { href: '/#contact', label: 'Start your journey' };
 ---
 
-<header class="site-header">
-  <a href="/" class="wordmark-link" aria-label="Sledje">
-    <img
-      src={wordmark.src}
-      width={wordmark.width}
-      height={wordmark.height}
-      alt="Sledje"
-      class="wordmark"
-      fetchpriority="high"
-    />
-  </a>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header" data-site-header>
+  <div class="header-inner">
+    <a href="/" class="wordmark-link" aria-label="Sledje home">
+      <Fragment set:html={wordmarkSvg} />
+    </a>
+
+    <button
+      type="button"
+      class="menu-toggle"
+      aria-expanded="false"
+      aria-controls="site-nav"
+      aria-label="Open menu"
+      data-menu-toggle
+    >
+      <span class="bar" aria-hidden="true"></span>
+      <span class="bar" aria-hidden="true"></span>
+      <span class="bar" aria-hidden="true"></span>
+    </button>
+
+    <nav id="site-nav" class="site-nav" aria-label="Main">
+      <ul class="nav-links" role="list">
+        {
+          links.map((link) => (
+            <li>
+              <a class="nav-link" href={link.href}>
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <a class="nav-cta" href={cta.href}>{cta.label}</a>
+    </nav>
+  </div>
 </header>
 
+<!-- Sibling, not child: the header's transform/backdrop-filter would
+     otherwise trap this fixed overlay inside the header's box. -->
+<div class="nav-scrim" data-nav-scrim aria-hidden="true"></div>
+
 <style>
-  .site-header {
-    display: flex;
-    justify-content: center;
-    padding-block: var(--space-xl) var(--space-md);
+  /* ---------- Skip link ---------- */
+  .skip-link {
+    position: fixed;
+    top: var(--space-xs);
+    left: var(--space-xs);
+    z-index: calc(var(--z-header) + 2);
+    padding: var(--space-2xs) var(--space-sm);
+    background: var(--color-primary);
+    color: var(--color-primary-contrast);
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    text-decoration: none;
+    transform: translateY(calc(-100% - var(--space-sm)));
+    transition: transform var(--duration-fast) var(--ease-standard);
   }
 
+  .skip-link:focus-visible {
+    transform: none;
+  }
+
+  /* ---------- Header shell ---------- */
+  .site-header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: var(--z-header);
+    background: transparent;
+    border-bottom: 1px solid transparent;
+    transition:
+      transform var(--duration-slide) var(--ease-out),
+      background-color var(--duration-base) var(--ease-standard),
+      border-color var(--duration-base) var(--ease-standard);
+  }
+
+  .site-header[data-scrolled] {
+    background: var(--color-header-glass);
+    border-bottom-color: var(--color-border);
+    -webkit-backdrop-filter: blur(var(--blur-header));
+    backdrop-filter: blur(var(--blur-header));
+  }
+
+  .site-header[data-hidden] {
+    transform: translateY(-100%);
+  }
+
+  /* An open mobile menu always sits on a solid surface. */
+  .site-header[data-menu-open] {
+    background: var(--color-background);
+    border-bottom-color: var(--color-border);
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    max-width: var(--layout-width);
+    margin-inline: auto;
+    padding: var(--space-xs) var(--space-sm);
+    transition: padding var(--duration-base) var(--ease-standard);
+  }
+
+  /* ---------- Wordmark ---------- */
   .wordmark-link {
     display: inline-flex;
+    flex-shrink: 0;
     border-radius: var(--radius-sm);
-    transition: background-color var(--duration-base) var(--ease-standard);
   }
 
-  .wordmark {
+  .wordmark-link :global(.wordmark) {
+    display: block;
     width: auto;
     height: var(--space-lg);
   }
 
-  /* The source artwork is fixed — near-black ink on a transparent
-     ground — and the brief asks that it never be recolored. On the
-     light page it sits directly on the background. On the dark page
-     that same near-black ink would disappear, so instead of touching
-     the file, we give it a small fixed-light plate to sit on, the
-     way a printed letterhead card would read pinned to a dark wall. */
-  @media (prefers-color-scheme: dark) {
-    .wordmark-link {
-      background-color: var(--color-logo-plate);
-      padding: var(--space-2xs) var(--space-sm);
+  /* ---------- Hamburger (mobile) ---------- */
+  .menu-toggle {
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-3xs);
+    width: var(--tap-target);
+    height: var(--tap-target);
+    padding: 0;
+    background: transparent;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .bar {
+    display: block;
+    width: var(--space-md);
+    height: 2px;
+    background: currentColor;
+    border-radius: var(--radius-full);
+    transition:
+      transform var(--duration-base) var(--ease-standard),
+      opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  /* Three bars → ✕. Offset = bar height (2px) + gap. */
+  .menu-toggle[aria-expanded='true'] .bar:nth-child(1) {
+    transform: translateY(calc(2px + var(--space-3xs))) rotate(45deg);
+  }
+
+  .menu-toggle[aria-expanded='true'] .bar:nth-child(2) {
+    opacity: 0;
+  }
+
+  .menu-toggle[aria-expanded='true'] .bar:nth-child(3) {
+    transform: translateY(calc(-2px - var(--space-3xs))) rotate(-45deg);
+  }
+
+  /* ---------- Nav: mobile drop-down panel ---------- */
+  .site-nav {
+    position: absolute;
+    inset: 100% 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    max-height: calc(100dvh - 100%);
+    overflow-y: auto;
+    padding: var(--space-sm) var(--space-sm) var(--space-md);
+    background: var(--color-background);
+    border-bottom: 1px solid var(--color-border);
+    /* visibility (not display) so it can animate, and so the closed
+       panel is out of the tab order and the accessibility tree. */
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(calc(var(--space-xs) * -1));
+    transition:
+      opacity var(--duration-base) var(--ease-standard),
+      transform var(--duration-base) var(--ease-out),
+      visibility 0s linear var(--duration-base);
+  }
+
+  .site-header[data-menu-open] .site-nav {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+  }
+
+  .nav-links {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-target);
+    padding-block: var(--space-2xs);
+    color: var(--color-text);
+    font-family: var(--font-display);
+    font-size: var(--font-size-heading);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  /* Underline that grows left → right on hover, and stays on the
+     link for the section currently in view (aria-current). */
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: var(--space-2xs);
+    height: 1px;
+    background: var(--color-primary);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+
+  .nav-link:hover::after,
+  .nav-link[aria-current]::after {
+    transform: scaleX(1);
+  }
+
+  .nav-link[aria-current] {
+    color: var(--color-primary);
+  }
+
+  .nav-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tap-target);
+    padding: var(--space-2xs) var(--space-md);
+    background: var(--color-primary);
+    color: var(--color-primary-contrast);
+    border-radius: 18px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+  .nav-cta:hover {
+    transform: translateY(-1px);
+  }
+
+  .nav-cta:active {
+    transform: none;
+  }
+
+  /* ---------- Desktop ---------- */
+  @media (min-width: 48rem) {
+    .header-inner {
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .site-header[data-scrolled] .header-inner {
+      padding-block: var(--space-xs);
+    }
+
+    .menu-toggle {
+      display: none;
+    }
+
+    .site-nav {
+      position: static;
+      flex-direction: row;
+      align-items: center;
+      gap: var(--space-lg);
+      max-height: none;
+      overflow: visible;
+      padding: 0;
+      background: none;
+      border: 0;
+      visibility: visible;
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+
+    .nav-links {
+      flex-direction: row;
+      gap: var(--space-md);
+    }
+
+    .nav-link {
+      min-height: auto;
+      font-family: var(--font-body);
+      font-size: var(--font-size-body);
+      color: var(--color-text-muted);
+      transition: color var(--duration-fast) var(--ease-standard);
+    }
+
+    .nav-link::after {
+      bottom: 0;
+    }
+
+    .nav-link:hover {
+      color: var(--color-text);
+    }
+
+    .nav-cta {
+      min-height: auto;
+      padding-inline: var(--space-sm);
     }
   }
+
+  /* ---------- Scrim behind the open mobile menu ---------- */
+  .nav-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-header) - 1);
+    background: var(--color-scrim);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--duration-base) var(--ease-standard),
+      visibility 0s linear var(--duration-base);
+  }
+
+  .nav-scrim[data-visible] {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+  }
 </style>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-site-header]');
+  const toggle = header?.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const nav = header?.querySelector<HTMLElement>('#site-nav');
+  const scrim = document.querySelector<HTMLElement>('[data-nav-scrim]');
+
+  if (header && toggle && nav && scrim) {
+    const desktop = window.matchMedia('(min-width: 48rem)');
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+    let menuOpen = false;
+    let lastY = window.scrollY;
+
+    const setHidden = (hidden: boolean) => header.toggleAttribute('data-hidden', hidden);
+
+    // ---------- Scroll: blend at top, frost when scrolled, hide on
+    // scroll down, lower back on scroll up ----------
+    const SCROLL_DELTA = 6; // px of travel before direction counts
+
+    const onScroll = () => {
+      const y = window.scrollY;
+      header.toggleAttribute('data-scrolled', y > 8);
+
+      if (menuOpen || header.contains(document.activeElement)) {
+        setHidden(false);
+        lastY = y;
+        return;
+      }
+
+      // Near the top: always visible.
+      if (y < header.offsetHeight * 2) {
+        setHidden(false);
+        lastY = y;
+        return;
+      }
+
+      const delta = y - lastY;
+      if (Math.abs(delta) < SCROLL_DELTA) return;
+      setHidden(delta > 0);
+      lastY = y;
+    };
+
+    let ticking = false;
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          onScroll();
+          ticking = false;
+        });
+      },
+      { passive: true },
+    );
+    onScroll();
+
+    // ---------- Laptop: lower the header when the pointer reaches
+    // the top edge ----------
+    window.addEventListener(
+      'mousemove',
+      (event) => {
+        if (!finePointer.matches || !header.hasAttribute('data-hidden')) return;
+        if (event.clientY <= header.offsetHeight) setHidden(false);
+      },
+      { passive: true },
+    );
+
+    // Keyboard users tabbing back up always see it.
+    header.addEventListener('focusin', () => setHidden(false));
+
+    // ---------- Mobile menu ----------
+    const focusables = () =>
+      [toggle, ...nav.querySelectorAll<HTMLElement>('a[href], button')].filter(Boolean);
+
+    const setMenu = (open: boolean, { returnFocus = true } = {}) => {
+      if (open === menuOpen) return;
+      menuOpen = open;
+      header.toggleAttribute('data-menu-open', open);
+      scrim.toggleAttribute('data-visible', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      document.documentElement.classList.toggle('menu-lock', open);
+
+      if (open) {
+        setHidden(false);
+        nav.querySelector<HTMLElement>('a[href]')?.focus();
+      } else if (returnFocus) {
+        toggle.focus();
+      }
+    };
+
+    toggle.addEventListener('click', () => setMenu(!menuOpen));
+    scrim.addEventListener('click', () => setMenu(false));
+
+    // Following a link closes the menu; the browser handles the scroll.
+    nav.addEventListener('click', (event) => {
+      if ((event.target as HTMLElement).closest('a')) setMenu(false, { returnFocus: false });
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (!menuOpen) return;
+
+      if (event.key === 'Escape') {
+        setMenu(false);
+        return;
+      }
+
+      // Keep Tab inside the open menu.
+      if (event.key === 'Tab') {
+        const items = focusables();
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    });
+
+    // Rotating or resizing up to laptop width closes the phone menu.
+    desktop.addEventListener('change', (event) => {
+      if (event.matches) setMenu(false, { returnFocus: false });
+    });
+
+    // ---------- Current section → underline its link ----------
+    const navLinks = [...nav.querySelectorAll<HTMLAnchorElement>('.nav-link')];
+    const linkFor = new Map<Element, HTMLAnchorElement>();
+
+    for (const link of navLinks) {
+      const id = new URL(link.href).hash.slice(1);
+      const section = id ? document.getElementById(id) : null;
+      if (section) linkFor.set(section, link);
+    }
+
+    if (linkFor.size > 0 && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const link = linkFor.get(entry.target);
+            if (!link) continue;
+            if (entry.isIntersecting) {
+              navLinks.forEach((l) => l.removeAttribute('aria-current'));
+              link.setAttribute('aria-current', 'location');
+            } else if (link.hasAttribute('aria-current')) {
+              link.removeAttribute('aria-current');
+            }
+          }
+        },
+        // A thin band across the middle of the viewport.
+        { rootMargin: '-45% 0px -50% 0px' },
+      );
+      linkFor.forEach((_, section) => observer.observe(section));
+    }
+  }
+</script>

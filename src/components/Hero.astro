@@ -1,80 +1,138 @@
 ---
-import TagBadge from './TagBadge.astro';
+/**
+ * Home hero.
+ * ---------------------------------------------------------------
+ * Full-bleed so its glow runs up behind the transparent header.
+ *
+ * A rotating "pain point" line — a problem a client would say out
+ * loud, tagged with its industry — sits above a fixed headline.
+ * Only that line changes; the headline never moves, so the page
+ * always states what we do and the layout never jumps.
+ *
+ * - All lines are stacked in one grid cell, so the block is always
+ *   as tall as the longest line (no measuring, no jump).
+ * - Rotation pauses on hover, on keyboard focus, when the tab is in
+ *   the background, and via the pause button. It never starts for
+ *   prefers-reduced-motion.
+ * - Screen readers get every line once, as a plain list; the
+ *   animated copy is hidden from them so changes aren't announced.
+ * - Without JS, the first line shows and the controls stay hidden.
+ */
+
+import ProcessChat from './ProcessChat.astro';
+import Solutions from './Solutions.astro';
+
+// PLACEHOLDER copy — replace with pain points drawn from the real
+// projects. Keep 5–6 lines, each under ~12 words. `industry` isn't
+// shown; it's kept so each line can later link to its case study.
+const painPoints = [
+  { industry: 'Supply chain', text: "Stock counts that never match what's on the shelf." },
+  { industry: 'Supply chain', text: 'Dispatch waiting on approvals buried in someone’s inbox.' },
+  { industry: 'E-commerce', text: 'Orders paid online, then stuck before they reach the warehouse.' },
+  { industry: 'E-commerce', text: 'Returns tracked in a spreadsheet nobody trusts.' },
+  { industry: 'Insurance', text: 'Claims chased by phone because no one knows where they are.' },
+  { industry: 'Insurance', text: 'Renewals missed because reminders live in someone’s head.' },
+];
 ---
 
-<section class="hero">
-  <!-- Ambient layer: a slow oxblood glow drifting behind a faint ruled-paper
-       grid — the texture of a legal pad, not a generic SaaS gradient blob.
-       Pure CSS, no JS, so it can never fail to render. -->
+<section class="hero" aria-labelledby="hero-heading">
   <div class="hero-ambient" aria-hidden="true">
     <div class="hero-glow"></div>
-    <div class="hero-ruling"></div>
   </div>
 
-  <TagBadge label="Coming soon" />
+  <div class="hero-inner">
+    <div class="pains" data-pains>
+      <div class="pain-stack" aria-hidden="true">
+        {
+          painPoints.map((pain, i) => (
+            <div class:list={['pain', { 'is-active': i === 0 }]} data-pain data-text={pain.text}>
+              <p class="pain-text"><span class="pain-quote">“</span>{pain.text}<span class="pain-quote">”</span></p>
+            </div>
+          ))
+        }
+      </div>
 
-  <h1 class="hero-headline" data-reveal>
-    Something built for your chambers is on its way.
-  </h1>
+      <div class="sr-only">
+        <p>Problems we often hear:</p>
+        <ul>
+          {painPoints.map((pain) => <li>{pain.text}</li>)}
+        </ul>
+      </div>
 
-  <p class="hero-subtext" data-reveal>
-    Litigation management for Indian advocates — matters, hearings, and
-    client updates, kept in one place instead of three.
-  </p>
+      <div class="pain-controls" data-pain-controls hidden>
+        <button type="button" class="pain-toggle" data-pain-toggle aria-label="Pause rotating problems">
+          <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <rect x="4" y="3" width="2.5" height="10" rx="1" />
+            <rect x="9.5" y="3" width="2.5" height="10" rx="1" />
+          </svg>
+          <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M5 3.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L5.9 2.7a.6.6 0 0 0-.9.5Z" />
+          </svg>
+        </button>
+        <div class="pain-dots">
+          {
+            painPoints.map((_, i) => (
+              <button
+                type="button"
+                class="pain-dot"
+                data-pain-dot={i}
+                aria-label={`Show problem ${i + 1} of ${painPoints.length}`}
+                aria-current={i === 0 ? 'true' : undefined}
+              />
+            ))
+          }
+        </div>
+      </div>
+    </div>
+
+    <h1 id="hero-heading" class="hero-headline" data-reveal>
+      Every broken process costs you <span class="hl">more than you think<svg
+          class="hl-stroke"
+          viewBox="0 0 300 20"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          focusable="false"
+          ><path pathLength="1" d="M4 13 C 52 7, 104 5, 160 9 S 250 15, 296 6"></path></svg
+        ></span>.
+    </h1>
+
+    <Solutions />
+
+    <ProcessChat />
+  </div>
 </section>
 
 <style>
   .hero {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: var(--space-md);
-    padding-block: var(--space-xl) var(--space-2xl);
     isolation: isolate;
     overflow: clip;
+    /* Top padding clears the fixed header, which sits over this. */
+    padding: var(--space-3xl) var(--space-sm) var(--space-xl);
   }
 
   .hero-ambient {
     position: absolute;
-    inset: calc(var(--space-xl) * -1) calc(var(--space-2xl) * -1) 0;
+    inset: 0;
     z-index: -1;
     pointer-events: none;
   }
 
-  /* A single warm glow, the size of a desk lamp's pool of light, drifting
-     slowly side to side. This is the brief's "barely-perceptible" ambient
-     motion — legible as alive, not as decoration. */
+  /* One warm glow, anchored near the top so it sits behind the
+     transparent header as well as the pain points. */
   .hero-glow {
     position: absolute;
-    top: -20%;
+    top: -30%;
     left: 50%;
-    width: min(46rem, 140%);
+    width: min(60rem, 160%);
     aspect-ratio: 1;
     background: radial-gradient(
       closest-side,
-      color-mix(in srgb, var(--color-primary) 13%, transparent),
+      color-mix(in srgb, var(--color-primary) 14%, transparent),
       transparent 70%
     );
     transform: translateX(-50%);
     animation: drift 16s var(--ease-standard) infinite alternate;
-  }
-
-  /* Faint horizontal rules, the spacing of a ruled legal pad — grounds the
-     glow in Sledje's actual paper world instead of reading as an abstract
-     gradient. */
-  .hero-ruling {
-    position: absolute;
-    inset: 0;
-    background-image: repeating-linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--color-primary) 7%, transparent) 0,
-      color-mix(in srgb, var(--color-primary) 7%, transparent) 1px,
-      transparent 1px,
-      transparent var(--space-lg)
-    );
-    mask-image: linear-gradient(to bottom, black, transparent 85%);
   }
 
   @keyframes drift {
@@ -92,29 +150,275 @@ import TagBadge from './TagBadge.astro';
     }
   }
 
-  .hero-headline {
-    max-width: 18ch;
+  .hero-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-md);
+    /* Wide row so the quotes can run long; the headline and subtext
+       keep their own narrower measures below. */
+    max-width: var(--layout-width);
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  /* ---------- Rotating pain points ---------- */
+  .pains {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-sm);
+    width: 100%;
+  }
+
+  .pain-stack {
+    display: grid;
+    width: 100%;
+  }
+
+  .pain {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    opacity: 0;
+    transform: translateY(var(--space-xs));
+    transition:
+      opacity var(--duration-crossfade) var(--ease-standard),
+      transform var(--duration-crossfade) var(--ease-out);
+  }
+
+  .pain.is-active {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Wide enough that short quotes sit on one line and the longest
+     wrap to two; text-wrap: balance evens out the two rows. */
+  .pain-text {
+    max-width: min(48ch, 100%);
     font-family: var(--font-display);
-    font-size: var(--font-size-display-sm);
-    font-weight: 500;
-    line-height: 1.2;
+    font-size: var(--font-size-display-fluid);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    color: var(--color-text);
+    text-wrap: balance;
+  }
+
+  .pain-quote {
+    color: var(--color-primary);
+  }
+
+  .pain-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+  }
+
+  .pain-controls[hidden] {
+    display: none;
+  }
+
+  .pain-dots {
+    display: flex;
+  }
+
+  /* Small visible dot inside a 26px tap area. */
+  .pain-dot,
+  .pain-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: var(--space-md);
+    height: var(--space-md);
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-full);
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .pain-dot::before {
+    content: '';
+    width: var(--space-2xs);
+    height: var(--space-2xs);
+    border-radius: var(--radius-full);
+    background: var(--color-border);
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      transform var(--duration-fast) var(--ease-standard);
+  }
+
+  .pain-dot:hover::before {
+    background: var(--color-text-muted);
+  }
+
+  .pain-dot[aria-current='true']::before {
+    background: var(--color-primary);
+    transform: scale(1.4);
+  }
+
+  .pain-toggle svg {
+    width: var(--space-sm);
+    height: var(--space-sm);
+    fill: currentColor;
+  }
+
+  .pain-toggle:hover {
     color: var(--color-text);
   }
 
-  .hero-subtext {
-    max-width: 34ch;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-body);
-    line-height: 1.6;
+  .icon-play,
+  .pain-toggle[data-paused] .icon-pause {
+    display: none;
+  }
+
+  .pain-toggle[data-paused] .icon-play {
+    display: block;
+  }
+
+  /* ---------- Fixed headline + supporting copy ---------- */
+  /* Bold sans answer under the serif "client voice" quotes. Plain
+     text colour; only the cost phrase is maroon, with a hand-drawn
+     underline that draws itself in once. */
+  .hero-headline {
+    max-width: 26ch;
+    margin-top: var(--space-xs);
+    font-family: var(--font-body);
+    font-size: var(--font-size-heading);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.035em;
+    color: var(--color-text);
+    text-wrap: balance;
+  }
+
+  .hl {
+    position: relative;
+    display: inline-block;
+    color: var(--color-primary);
+    white-space: nowrap;
+  }
+
+  .hl-stroke {
+    position: absolute;
+    left: -2%;
+    width: 104%;
+    bottom: -0.32em;
+    height: 0.4em;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .hl-stroke path {
+    fill: none;
+    stroke: var(--color-primary);
+    stroke-width: 3;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw var(--duration-draw) var(--ease-out) 600ms forwards;
+  }
+
+  @keyframes draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hl-stroke path {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
   }
 
   @media (min-width: 48rem) {
     .hero {
-      padding-block: var(--space-2xl) var(--space-3xl);
-    }
-
-    .hero-headline {
-      font-size: var(--font-size-display-lg);
+      /* Shorter bottom so the solution boxes peek in below. */
+      padding-block: var(--space-3xl) var(--space-xl);
     }
   }
 </style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-pains]');
+  const items = root ? [...root.querySelectorAll<HTMLElement>('[data-pain]')] : [];
+  const dots = root ? [...root.querySelectorAll<HTMLButtonElement>('[data-pain-dot]')] : [];
+  const toggle = root?.querySelector<HTMLButtonElement>('[data-pain-toggle]');
+  const controls = root?.querySelector<HTMLElement>('[data-pain-controls]');
+
+  if (root && toggle && controls && items.length > 1) {
+    const INTERVAL_MS = 5000;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    let index = 0;
+    let timer: number | undefined;
+    // Reduced motion: start paused; the dots still work.
+    let userPaused = reduceMotion.matches;
+    let interacting = false; // hover or keyboard focus inside
+
+    const show = (next: number) => {
+      index = (next + items.length) % items.length;
+      items.forEach((item, i) => item.classList.toggle('is-active', i === index));
+      dots.forEach((dot, i) =>
+        i === index ? dot.setAttribute('aria-current', 'true') : dot.removeAttribute('aria-current'),
+      );
+      // ProcessChat.astro uses this for its placeholder.
+      document.dispatchEvent(
+        new CustomEvent('hero:pain', { detail: { text: items[index].dataset.text ?? '' } }),
+      );
+    };
+
+    const stop = () => window.clearInterval(timer);
+
+    const start = () => {
+      stop();
+      if (userPaused || interacting || document.hidden) return;
+      timer = window.setInterval(() => show(index + 1), INTERVAL_MS);
+    };
+
+    const syncToggle = () => {
+      toggle.toggleAttribute('data-paused', userPaused);
+      toggle.setAttribute('aria-label', userPaused ? 'Play rotating problems' : 'Pause rotating problems');
+    };
+
+    controls.hidden = false;
+    syncToggle();
+    start();
+
+    dots.forEach((dot, i) =>
+      dot.addEventListener('click', () => {
+        show(i);
+        start();
+      }),
+    );
+
+    toggle.addEventListener('click', () => {
+      userPaused = !userPaused;
+      syncToggle();
+      start();
+    });
+
+    const pause = () => {
+      interacting = true;
+      stop();
+    };
+    const resume = () => {
+      interacting = false;
+      start();
+    };
+
+    root.addEventListener('mouseenter', pause);
+    root.addEventListener('mouseleave', resume);
+    root.addEventListener('focusin', pause);
+    root.addEventListener('focusout', (event) => {
+      if (!root.contains(event.relatedTarget as Node | null)) resume();
+    });
+    document.addEventListener('visibilitychange', start);
+  }
+</script>

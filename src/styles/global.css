@@ -1,3 +1,4 @@
+@import './fonts.css';
 @import './tokens.css';
 
 /* ---------------------------------------------------------------
@@ -26,7 +27,7 @@ body {
   font-family: var(--font-body);
   font-size: var(--font-size-body);
   line-height: 1.6;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.011em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color var(--duration-base) var(--ease-standard),
@@ -129,4 +130,9 @@ html.menu-lock {
     transform: none;
     transition: none;
   }
+}
+
+::selection {
+  background: var(--color-selection);
+  color: var(--color-text);
 }

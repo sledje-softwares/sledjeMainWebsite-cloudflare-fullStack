@@ -22,39 +22,53 @@
 */
 
 :root {
-  color-scheme: light dark;
+  /* Light only: the brand is a white page with a graphite/grey
+     palette (owner decision, 2026-12-08). */
+  color-scheme: light;
 
   /* ---------------------------------------------------------------
-     BRAND COLOR — light mode (default)
+     BRAND COLOR — white + cool graphite greys
      --------------------------------------------------------------- */
-  --color-primary: #7a1f2b;      /* oxblood — primary actions, links, the signature tag/thread motif */
-  --color-secondary: #1f1c19;    /* near-black — footer surface, secondary UI */
-  --color-text: #1c1a17;         /* body text. 17.1:1 on --color-background (AAA) */
-  --color-background: #fdfdfd;   /* page background */
+  --color-primary: #1e2125;      /* graphite — primary buttons, links, active states. 16.2:1 on white */
+  --color-secondary: #16181b;    /* near-black — footer surface */
+  --color-text: #16181b;         /* body text. 17.6:1 on white (AAA) */
+  --color-background: #ffffff;   /* page background */
+  --color-accent: #7a1f2b;       /* oxblood — the wordmark's accent; used sparingly (quote marks, live dot) */
+  --color-marker: #f6e7a8;       /* pale highlighter yellow — hero headline only. Ink text on it: 15.4:1 */
 
-  /* Derived from the four brand values above, for light mode. */
-  --color-surface: #ffffff;                 /* cards, form fields */
-  --color-text-muted: #6b6560;              /* secondary copy, helper text. 5.65:1 on background (AA) */
-  --color-border: #e2ddd5;                  /* hairlines, input borders */
-  --color-border-subtle: color-mix(in srgb, var(--color-border) 55%, transparent); /* card outlines */
-  --color-primary-contrast: #ffffff;        /* text/icons placed on a solid --color-primary fill. 10.2:1 (AAA) */
-  --color-secondary-contrast: #ffffff;      /* text/icons placed on a solid --color-secondary fill. 17:1 (AAA) */
-  --color-focus-ring: #7a1f2b;
+  /* Grey ramp (cool, slightly blue-leaning so it never reads beige). */
+  --grey-25: #fafafb;
+  --grey-50: #f4f5f6;
+  --grey-100: #eceef0;
+  --grey-200: #dfe2e6;
+  --grey-300: #c9cdd3;
+  --grey-500: #868c95;
+  --grey-600: #5d636c;           /* 6.3:1 on white — smallest muted text */
+  --grey-700: #434850;
 
-  /* Wordmark ink. The SVG is inlined in Header.astro and its two
-     fills are mapped to these tokens, so the logo follows the theme
-     without editing the source artwork. Light values match the file. */
+  /* Status hues for UI demos — muted to sit inside the grey world. */
+  --status-ok: #2f6b4f;
+  --status-ok-tint: #e6f0ea;
+  --status-warn: #8a5a14;
+  --status-warn-tint: #f6eddc;
+  --status-info: #2d4f7c;
+  --status-info-tint: #e5ecf5;
+
+  --color-surface: #ffffff;
+  --color-text-muted: var(--grey-600);
+  --color-border: var(--grey-200);
+  --color-border-subtle: var(--grey-100);
+  --color-primary-contrast: #ffffff;
+  --color-secondary-contrast: #ffffff;
+  --color-focus-ring: #1e2125;
+  --color-selection: var(--grey-200);
+
   --color-wordmark-ink: #1a2430;
   --color-wordmark-accent: #5c1a1a;
 
-  /* Header surface once the page has scrolled past the top. */
-  --color-header-glass: color-mix(in srgb, var(--color-background) 80%, transparent);
+  --color-header-glass: color-mix(in srgb, var(--color-background) 82%, transparent);
   --color-scrim: color-mix(in srgb, #000000 35%, transparent);
-
-  /* A glint of light passing over the "Coming soon" text — mixed
-     from --color-primary, so it re-derives automatically for dark
-     mode's lightened oxblood. See the sweep animation in Hero.astro. */
-  --color-sweep-highlight: color-mix(in srgb, var(--color-primary) 35%, #ffffff);
+  --color-sweep-highlight: var(--grey-300);
 
   /* ---------------------------------------------------------------
      MODULAR SCALE — ratio 1.6, base 10px
@@ -111,41 +125,14 @@
   --blur-header: 12px;
   --z-header: 100;
 
-  /* Typography — the system UI face everywhere (SF Pro on Apple
-     devices). No web fonts are loaded. Segoe UI / Roboto are added
-     so Windows and Android get their own UI face, not a generic
-     fallback. Display and body share the face; weight and tracking
-     do the work instead (see global.css). */
+  /* Typography — Schibsted Grotesk (self-hosted, see fonts.css) for
+     everything; Instrument Serif italic for quoted client voice.
+     The system stack stays as the fallback while fonts load. */
   --font-system: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI', Roboto,
     sans-serif;
-  --font-display: var(--font-system);
-  --font-body: var(--font-system);
-}
-
-/* ---------------------------------------------------------------
-   DARK MODE — follows the OS/browser preference automatically.
-   No manual toggle: for a one-page notice like this, matching the
-   system is more reliable than adding UI chrome nobody asked for.
-   Only color tokens change; scale, type, and radius stay fixed.
-   --------------------------------------------------------------- */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-primary: #cb616e;              /* lightened oxblood — 4.78:1 on dark background (AA) for text/links */
-    --color-secondary: #0f0d0c;            /* near-black footer reads as the darkest surface, not a mid-tone */
-    --color-text: #f2efea;                 /* warm off-white. 15.99:1 on dark background (AAA) */
-    --color-background: #171412;           /* warm near-black, not neutral gray — stays in the oxblood family */
-
-    --color-surface: #1d1916;
-    --color-text-muted: #b8b2aa;           /* 8.72:1 on dark background (AAA) */
-    --color-border: #332d28;
-    --color-border-subtle: color-mix(in srgb, #332d28 70%, transparent);
-    --color-primary-contrast: #171412;     /* dark text on the lightened oxblood fill used for buttons */
-    --color-secondary-contrast: #f2efea;
-    --color-focus-ring: #cb616e;
-
-    --color-wordmark-ink: #f2efea;
-    --color-wordmark-accent: #cb616e;
-  }
+  --font-display: 'Schibsted Grotesk', var(--font-system);
+  --font-body: 'Schibsted Grotesk', var(--font-system);
+  --font-voice: 'Instrument Serif', Georgia, serif; /* the client's voice: hero quotes only */
 }
 
 /* Respect an explicit reduced-motion preference everywhere. */

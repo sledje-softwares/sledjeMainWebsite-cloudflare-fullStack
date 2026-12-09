@@ -1,0 +1,306 @@
+---
+/**
+ * Where we've worked: the sectors, on a full-screen dark band.
+ * ---------------------------------------------------------------
+ * The one high-contrast section on the page, so it reads as a
+ * chapter break after the white hero and services.
+ *
+ * Each sector shows: a simple line icon, the sector name, the
+ * problem in the client's words, and what Sledje built there.
+ * - ≥56rem: three columns split by thin rules, filling the screen.
+ * - Below: stacked.
+ *
+ * Sectors and projects come from PRODUCT.md ("Prior project areas").
+ * The client quotes are PLACEHOLDER wording until the owner signs
+ * off. "Order-to-dispatch tracking" is a PLACEHOLDER project;
+ * confirm it before launch.
+ */
+interface Project {
+  title: string;
+  summary: string;
+  ongoing?: boolean;
+}
+
+interface Sector {
+  name: string;
+  icon: 'supply' | 'commerce' | 'insurance';
+  quote: string;
+  projects: Project[];
+}
+
+const sectors: Sector[] = [
+  {
+    name: 'Supply chain',
+    icon: 'supply',
+    quote: 'The system says we have stock. The shelf says we don’t.',
+    projects: [
+      { title: 'Inventory you can trust', summary: 'Stock that matches the shelf, and reorders before you run out.' },
+      { title: 'Order-to-dispatch tracking', summary: 'Every order’s status in one place, without chasing calls.' },
+    ],
+  },
+  {
+    name: 'E-commerce',
+    icon: 'commerce',
+    quote: 'We sell well in person. Online, orders get lost.',
+    projects: [
+      { title: 'Taking a business online', summary: 'Catalogue, orders, payments and dispatch in one flow.' },
+    ],
+  },
+  {
+    name: 'Insurance',
+    icon: 'insurance',
+    quote: 'We find the bad claims after we’ve paid them.',
+    projects: [
+      { title: 'Claims risk screening', summary: 'Flag risky claims early and fast-track the clean ones.', ongoing: true },
+    ],
+  },
+];
+---
+
+<section id="work" class="sectors" aria-labelledby="sectors-heading">
+  <div class="sectors-inner">
+    <header class="sectors-head">
+      <h2 id="sectors-heading">Where we’ve worked</h2>
+      <p class="sectors-intro">Real projects for real businesses, in three sectors.</p>
+    </header>
+
+    <ul class="sector-list" role="list">
+      {
+        sectors.map((sector) => (
+          <li class="sector">
+            <svg class="sector-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+              {sector.icon === 'supply' && (
+                <>
+                  <path d="M6 40V20l18-10 18 10v20" />
+                  <path d="M6 40h36" />
+                  <rect x="13" y="28" width="9" height="12" />
+                  <rect x="22" y="28" width="9" height="12" />
+                  <rect x="17.5" y="19" width="9" height="9" />
+                </>
+              )}
+              {sector.icon === 'commerce' && (
+                <>
+                  <rect x="5" y="8" width="38" height="26" rx="3" />
+                  <path d="M17 40h14M24 34v6" />
+                  <path d="M17 16h2.5l3 10h9l2.5-7H21" />
+                  <circle cx="23.5" cy="29.5" r="0.6" />
+                  <circle cx="30.5" cy="29.5" r="0.6" />
+                </>
+              )}
+              {sector.icon === 'insurance' && (
+                <>
+                  <path d="M24 5l16 6v11c0 10-7 17-16 21C15 39 8 32 8 22V11l16-6z" />
+                  <path d="M17 24l5 5 9-10" />
+                </>
+              )}
+            </svg>
+
+            <h3 class="sector-name">{sector.name}</h3>
+            <p class="sector-quote">“{sector.quote}”</p>
+
+            <div class="sector-built">
+              <p class="built-label">What we built</p>
+              <ul class="project-list" role="list">
+                {sector.projects.map((p) => (
+                  <li class="project">
+                    <p class="project-title">
+                      {p.title}
+                      {p.ongoing && <span class="project-status">Ongoing</span>}
+                    </p>
+                    <p class="project-summary">{p.summary}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .sectors {
+    --on-dark: #ffffff;
+    --on-dark-muted: rgb(255 255 255 / 0.66);
+    --rule-dark: rgb(255 255 255 / 0.12);
+    display: flex;
+    align-items: center;
+    min-height: 100svh;
+    padding-block: var(--space-2xl);
+    color: var(--on-dark);
+    background: var(--color-secondary);
+  }
+
+  .sectors-inner {
+    width: 100%;
+    max-width: var(--layout-width);
+    margin-inline: auto;
+    padding-inline: var(--space-sm);
+  }
+
+  .sectors-head {
+    max-width: 40rem;
+    margin-bottom: var(--space-xl);
+  }
+
+  .sectors-head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4.5rem);
+    font-weight: 650;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--on-dark);
+  }
+
+  .sectors-intro {
+    margin: var(--space-sm) 0 0;
+    font-size: clamp(1rem, 0.92rem + 0.35vw, 1.25rem);
+    line-height: 1.5;
+    color: var(--on-dark-muted);
+  }
+
+  .sector-list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sector {
+    display: flex;
+    flex-direction: column;
+    padding-block: var(--space-lg);
+    border-top: 1px solid var(--rule-dark);
+  }
+
+  .sector-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    fill: none;
+    stroke: var(--on-dark);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.9;
+  }
+
+  .sector-name {
+    margin: var(--space-md) 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+    font-weight: 650;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    color: var(--on-dark);
+  }
+
+  .sector-quote {
+    max-width: 24ch;
+    margin: var(--space-sm) 0 0;
+    font-family: var(--font-voice);
+    font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+    line-height: 1.25;
+    color: var(--on-dark-muted);
+    text-wrap: balance;
+  }
+
+  .sector-built {
+    margin-top: var(--space-lg);
+    padding-top: var(--space-sm);
+    border-top: 1px solid var(--rule-dark);
+  }
+
+  .built-label {
+    margin: 0 0 var(--space-xs);
+    font-size: 0.875rem;
+    color: var(--on-dark-muted);
+  }
+
+  .project-list {
+    display: grid;
+    gap: var(--space-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .project-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2xs);
+    margin: 0;
+    font-weight: 600;
+    color: var(--on-dark);
+  }
+
+  .project-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.15em 0.6em;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--on-dark);
+    border: 1px solid var(--rule-dark);
+    border-radius: var(--radius-full);
+  }
+
+  /* Live dot: the oxblood accent, lifted so it shows on dark. */
+  .project-status::before {
+    content: '';
+    width: 0.45em;
+    height: 0.45em;
+    background: #c4475a;
+    border-radius: 50%;
+  }
+
+  .project-summary {
+    margin: 0.2em 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--on-dark-muted);
+  }
+
+  @media (min-width: 48rem) {
+    .sectors-inner {
+      padding-inline: var(--space-md);
+    }
+  }
+
+  /* Three columns, split by thin vertical rules. */
+  @media (min-width: 56rem) {
+    .sector-list {
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--rule-dark);
+    }
+
+    .sector {
+      padding: var(--space-lg) var(--space-lg) 0;
+      border-top: 0;
+    }
+
+    .sector:first-child {
+      padding-left: 0;
+    }
+
+    .sector:last-child {
+      padding-right: 0;
+    }
+
+    .sector + .sector {
+      border-left: 1px solid var(--rule-dark);
+    }
+
+    /* Push "What we built" to the bottom so the three line up. */
+    .sector-built {
+      margin-top: auto;
+    }
+
+    .sector-quote {
+      margin-bottom: var(--space-xl);
+    }
+  }
+</style>

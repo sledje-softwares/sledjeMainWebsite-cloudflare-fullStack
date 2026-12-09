@@ -2,423 +2,883 @@
 /**
  * Home hero.
  * ---------------------------------------------------------------
- * Full-bleed so its glow runs up behind the transparent header.
+ * Top: the H1, centered under the navbar on one line, with "slows"
+ * highlighted (marker stroke on load).
  *
- * A rotating "pain point" line — a problem a client would say out
- * loud, tagged with its industry — sits above a fixed headline.
- * Only that line changes; the headline never moves, so the page
- * always states what we do and the layout never jumps.
+ * Below: a carousel of large rounded blocks filling the rest of the
+ * hero. The current block fills the width; the next one peeks in from the
+ * right edge so it's obvious there is more. Every 5s the track
+ * glides to the next block. After the last block it keeps going
+ * forward onto block 1 (a copy that peeks in, then a silent jump
+ * back to the real one), so the loop never rewinds.
  *
- * - All lines are stacked in one grid cell, so the block is always
- *   as tall as the longest line (no measuring, no jump).
- * - Rotation pauses on hover, on keyboard focus, when the tab is in
- *   the background, and via the pause button. It never starts for
- *   prefers-reduced-motion.
- * - Screen readers get every line once, as a plain list; the
- *   animated copy is hidden from them so changes aren't announced.
- * - Without JS, the first line shows and the controls stay hidden.
+ * - Native horizontal scroll with snap: swipe, trackpad and the
+ *   arrow keys (when the track has focus) all work.
+ * - Clicking the peeking block goes to it.
+ * - The dot under the active block fills over the 5s, so the
+ *   timer is visible. Hover, keyboard focus inside, a background
+ *   tab or the pause button stop it.
+ * - Reduced motion: never auto-advances; blocks stay where the
+ *   visitor puts them.
+ * - No JS: the blocks are still a swipeable, snapping row.
+ *
+ * Each block is a full-bleed photo with its text bottom-left over a
+ * dark gradient. The three photos are graded to the same brightness
+ * and tone (public/images/hero/), and every block shares one scrim
+ * and one dimming layer, so no block looks lighter or different.
+ *
+ * CONTENT: title / text / link are PLACEHOLDER copy until the owner
+ * supplies the real wording.
+ *
+ * Photos (Unsplash License, free for commercial use, no credit needed):
+ * - supply:     Klara Kulikova, unsplash.com/photos/0wEXKD3alg0
+ * - automation: Jefferson Santos, unsplash.com/photos/9SoCnyQmkzI
+ * - online:     Brooke Cagle, unsplash.com/photos/8jp-6SjVibM
  */
+const STEP_MS = 5000;
 
-import ProcessChat from './ProcessChat.astro';
-import Solutions from './Solutions.astro';
-
-// PLACEHOLDER copy — replace with pain points drawn from the real
-// projects. Keep 5–6 lines, each under ~12 words. `industry` isn't
-// shown; it's kept so each line can later link to its case study.
-const painPoints = [
-  { industry: 'Supply chain', text: "Stock counts that never match what's on the shelf." },
-  { industry: 'Supply chain', text: 'Dispatch waiting on approvals buried in someone’s inbox.' },
-  { industry: 'E-commerce', text: 'Orders paid online, then stuck before they reach the warehouse.' },
-  { industry: 'E-commerce', text: 'Returns tracked in a spreadsheet nobody trusts.' },
-  { industry: 'Insurance', text: 'Claims chased by phone because no one knows where they are.' },
-  { industry: 'Insurance', text: 'Renewals missed because reminders live in someone’s head.' },
+const blocks = [
+  {
+    id: 'supply',
+    alt: 'A worker seen from behind among stacked crates in a dim warehouse.',
+    focus: '50% 50%',
+    title: 'Stock, orders and suppliers in five spreadsheets.',
+    text: 'We bring them into one system you can trust.',
+    link: { label: 'See how', href: '#services' },
+  },
+  {
+    id: 'automation',
+    alt: 'A developer in headphones writing code at two monitors in a dark room.',
+    // Anchored near the top so his head is never cropped on wide blocks;
+    // 30% across keeps him and the screens in frame on phones.
+    focus: '30% 8%',
+    title: 'Your team re-types the same data every day.',
+    text: 'We build software that does the repetitive work for you.',
+    link: { label: 'See how', href: '#services' },
+  },
+  {
+    id: 'online',
+    alt: 'A smiling café owner working behind the counter.',
+    focus: '62% 40%',
+    title: 'Busy in store, invisible online.',
+    text: 'We build the website and ordering that bring customers to you.',
+    link: { label: 'See how', href: '#services' },
+  },
 ];
 ---
 
-<section class="hero" aria-labelledby="hero-heading">
-  <div class="hero-ambient" aria-hidden="true">
-    <div class="hero-glow"></div>
+<section class="hero" aria-labelledby="hero-heading" data-hero style={`--step: ${STEP_MS}ms`}>
+  <div class="hero-head">
+    <h1 id="hero-heading" class="headline" data-fit>
+      Fixing what <mark class="hl">slows</mark> your business.
+    </h1>
   </div>
 
-  <div class="hero-inner">
-    <div class="pains" data-pains>
-      <div class="pain-stack" aria-hidden="true">
-        {
-          painPoints.map((pain, i) => (
-            <div class:list={['pain', { 'is-active': i === 0 }]} data-pain data-text={pain.text}>
-              <p class="pain-text"><span class="pain-quote">“</span>{pain.text}<span class="pain-quote">”</span></p>
+  <div class="carousel" role="region" aria-roledescription="carousel" aria-label="Sledje at a glance">
+    <div class="track" data-track tabindex="0" aria-label="Blocks, use the arrow keys to move">
+      {
+        blocks.map((b, i) => (
+          <article
+            class:list={['block', { 'is-current': i === 0 }]}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} of ${blocks.length}`}
+            data-block={i}
+            id={`hero-${b.id}`}>
+            <img
+              class="block-photo"
+              src={`/images/hero/hero-${b.id}-1200.webp`}
+              srcset={`/images/hero/hero-${b.id}-1200.webp 1200w, /images/hero/hero-${b.id}-2400.webp 2400w`}
+              sizes="(min-width: 64rem) 92vw, 100vw"
+              width="2400"
+              height="1500"
+              alt={b.alt}
+              style={`object-position: ${b.focus}; transform-origin: ${b.focus}`}
+              loading={i < 2 ? 'eager' : 'lazy'}
+              fetchpriority={i === 0 ? 'high' : undefined}
+              decoding="async"
+            />
+            <div class="block-body">
+              <h2 class="block-title">{b.title}</h2>
+              <p class="block-text">{b.text}</p>
+              <a class="block-link" href={b.link.href}>
+                {b.link.label}
+                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+              </a>
             </div>
+          </article>
+        ))
+      }
+    </div>
+
+    <div class="controls" data-controls>
+      <div class="dots">
+        {
+          blocks.map((_, i) => (
+            <button
+              type="button"
+              class:list={['dot', { 'is-current': i === 0 }]}
+              data-dot={i}
+              aria-label={`Go to block ${i + 1}`}
+              aria-current={i === 0 ? 'true' : undefined}>
+              <span class="dot-fill" />
+            </button>
           ))
         }
       </div>
-
-      <div class="sr-only">
-        <p>Problems we often hear:</p>
-        <ul>
-          {painPoints.map((pain) => <li>{pain.text}</li>)}
-        </ul>
-      </div>
-
-      <div class="pain-controls" data-pain-controls hidden>
-        <button type="button" class="pain-toggle" data-pain-toggle aria-label="Pause rotating problems">
-          <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-            <rect x="4" y="3" width="2.5" height="10" rx="1" />
-            <rect x="9.5" y="3" width="2.5" height="10" rx="1" />
-          </svg>
-          <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-            <path d="M5 3.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L5.9 2.7a.6.6 0 0 0-.9.5Z" />
-          </svg>
-        </button>
-        <div class="pain-dots">
-          {
-            painPoints.map((_, i) => (
-              <button
-                type="button"
-                class="pain-dot"
-                data-pain-dot={i}
-                aria-label={`Show problem ${i + 1} of ${painPoints.length}`}
-                aria-current={i === 0 ? 'true' : undefined}
-              />
-            ))
-          }
-        </div>
-      </div>
+      <button type="button" class="pause" data-pause aria-label="Pause automatic scrolling" hidden>
+        <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <rect x="4.5" y="3.5" width="2" height="9" rx="0.75"></rect>
+          <rect x="9.5" y="3.5" width="2" height="9" rx="0.75"></rect>
+        </svg>
+        <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path d="M5.5 3.8v8.4a.5.5 0 0 0 .77.42l6.4-4.2a.5.5 0 0 0 0-.84l-6.4-4.2a.5.5 0 0 0-.77.42Z"></path>
+        </svg>
+      </button>
     </div>
-
-    <h1 id="hero-heading" class="hero-headline" data-reveal>
-      Every broken process costs you <span class="hl">more than you think<svg
-          class="hl-stroke"
-          viewBox="0 0 300 20"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          focusable="false"
-          ><path pathLength="1" d="M4 13 C 52 7, 104 5, 160 9 S 250 15, 296 6"></path></svg
-        ></span>.
-    </h1>
-
-    <Solutions />
-
-    <ProcessChat />
   </div>
 </section>
 
 <style>
   .hero {
+    --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --gutter: var(--space-sm);
+    /* How much of the next block shows, on top of the gutter. */
+    --peek: clamp(1.5rem, 4vw, 3.5rem);
+    --gap: var(--space-xs);
+    --block-radius: 1.75rem;
+    /* Block-to-block glide: keep in sync with GLIDE_MS in the script. */
+    --glide: 1100ms;
+    --ease-glide: cubic-bezier(0.65, 0, 0.35, 1);
     position: relative;
-    isolation: isolate;
-    overflow: clip;
-    /* Top padding clears the fixed header, which sits over this. */
-    padding: var(--space-3xl) var(--space-sm) var(--space-xl);
-  }
-
-  .hero-ambient {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-  }
-
-  /* One warm glow, anchored near the top so it sits behind the
-     transparent header as well as the pain points. */
-  .hero-glow {
-    position: absolute;
-    top: -30%;
-    left: 50%;
-    width: min(60rem, 160%);
-    aspect-ratio: 1;
-    background: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--color-primary) 14%, transparent),
-      transparent 70%
-    );
-    transform: translateX(-50%);
-    animation: drift 16s var(--ease-standard) infinite alternate;
-  }
-
-  @keyframes drift {
-    from {
-      translate: -4% 0;
-    }
-    to {
-      translate: 4% 6%;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .hero-glow {
-      animation: none;
-    }
-  }
-
-  .hero-inner {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: var(--space-md);
-    /* Wide row so the quotes can run long; the headline and subtext
-       keep their own narrower measures below. */
+    padding-top: calc(var(--space-2xl) - var(--space-xs));
+    padding-bottom: var(--space-lg);
+  }
+
+  /* ---------- Headline, centered under the navbar ---------- */
+  .hero-head {
+    width: 100%;
     max-width: var(--layout-width);
-    margin-inline: auto;
-    text-align: center;
+    margin: 0 auto var(--space-lg);
+    padding-inline: var(--gutter);
   }
 
-  /* ---------- Rotating pain points ---------- */
-  .pains {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-sm);
+  .headline {
     width: 100%;
-  }
-
-  .pain-stack {
-    display: grid;
-    width: 100%;
-  }
-
-  .pain {
-    grid-area: 1 / 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-xs);
-    opacity: 0;
-    transform: translateY(var(--space-xs));
-    transition:
-      opacity var(--duration-crossfade) var(--ease-standard),
-      transform var(--duration-crossfade) var(--ease-out);
-  }
-
-  .pain.is-active {
-    opacity: 1;
-    transform: none;
-  }
-
-  /* Wide enough that short quotes sit on one line and the longest
-     wrap to two; text-wrap: balance evens out the two rows. */
-  .pain-text {
-    max-width: min(48ch, 100%);
+    margin: 0;
     font-family: var(--font-display);
-    font-size: var(--font-size-display-fluid);
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -0.03em;
+    font-size: clamp(1.875rem, 1.3rem + 2.4vw, 3rem);
+    font-weight: 650;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
     color: var(--color-text);
+    text-align: center;
     text-wrap: balance;
   }
 
-  .pain-quote {
-    color: var(--color-primary);
+  /* One line from tablet width up; the script trims the size to
+     the exact width. Phones wrap to two balanced lines. */
+  @media (min-width: 40rem) {
+    .headline {
+      font-size: min(3.25rem, 4.6vw);
+      white-space: nowrap;
+    }
   }
 
-  .pain-controls {
+  .carousel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* ---------- Track ---------- */
+  .track {
+    display: flex;
+    flex: 1;
+    gap: var(--gap);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    /* Extra room on the right so the last block can snap flush left. */
+    padding-inline: var(--gutter) calc(var(--gutter) + var(--peek) + var(--gap));
+    scrollbar-width: none;
+  }
+
+  .track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .track:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 4px;
+    border-radius: var(--block-radius);
+  }
+
+  .block {
+    position: relative;
+    /* 100% of the track's content box = viewport minus the left
+       gutter and the right padding (gutter + peek + gap), so the
+       next block shows exactly gutter + peek. */
+    flex: 0 0 100%;
+    display: flex;
+    min-height: 34rem;
+    border-radius: var(--block-radius);
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    overflow: hidden;
+    /* Shows while a photo loads: dark, so nothing flashes white. */
+    background: var(--color-secondary);
+    isolation: isolate;
+  }
+
+  /* ---------- Photo ---------- */
+  .block-photo {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* Starts slightly zoomed; settles slowly while the block is
+       current (see the motion block below). */
+    transform: scale(1.06);
+  }
+
+  /* One shared gradient on every block, so all three photos sit at the
+     same darkness behind the text: strongest bottom-left, where the
+     text is, clear towards the top right. */
+  .block::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(to top, rgb(10 11 13 / 0.88) 0%, rgb(10 11 13 / 0.5) 32%, rgb(10 11 13 / 0) 62%),
+      linear-gradient(to right, rgb(10 11 13 / 0.5) 0%, rgb(10 11 13 / 0) 55%);
+    pointer-events: none;
+  }
+
+  /* Inactive blocks are dimmed with a dark layer rather than opacity,
+     so the peeking photo goes darker instead of washing out to the
+     white page behind it. Same length and curve as the glide. */
+  .block::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgb(10 11 13 / 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--glide) var(--ease-glide);
+  }
+
+  .block:not(.is-current) {
+    cursor: pointer;
+  }
+
+  .block:not(.is-current)::after {
+    opacity: 1;
+  }
+
+  .block:not(.is-current):hover::after {
+    opacity: 0.6;
+  }
+
+  /* ---------- Text ---------- */
+  .block-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+    width: 100%;
+    padding: clamp(var(--space-md), 5vw, var(--space-xl));
+    color: #fff;
+  }
+
+  .block-title {
+    max-width: 17ch;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 1rem + 2.8vw, 3.5rem);
+    font-weight: 600;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    color: #fff;
+  }
+
+  .block-text {
+    max-width: 38ch;
+    margin: var(--space-xs) 0 0;
+    font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
+    line-height: 1.45;
+    color: rgb(255 255 255 / 0.82);
+    text-wrap: pretty;
+  }
+
+  .block-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    margin-top: var(--space-md);
+    padding: 0.75em 1.25em;
+    font-size: var(--font-size-body);
+    font-weight: 600;
+    color: var(--color-text);
+    text-decoration: none;
+    background: #fff;
+    border-radius: var(--radius-full);
+    transition: background-color 200ms ease;
+  }
+
+  .block-link:hover {
+    background: var(--grey-100);
+  }
+
+  .block-link:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+
+  .block-link svg {
+    width: 1em;
+    height: 1em;
+    transition: transform 300ms var(--ease-expo);
+  }
+
+  .block-link:hover svg {
+    transform: translateX(3px);
+  }
+
+  /* The peeking block shows only its photo; its text would be cut off
+     at the edge, so it waits until the block arrives. */
+  .block:not(.is-current) .block-body {
+    visibility: hidden;
+  }
+
+  /* Highlighter pass over "slows". */
+  .hl {
+    --marker: var(--color-marker);
+    margin-inline: -0.06em;
+    padding: 0 0.08em;
+    background-color: transparent;
+    background-image: linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--marker) 0%, transparent) 0,
+      color-mix(in srgb, var(--marker) 92%, transparent) 0.12em,
+      color-mix(in srgb, var(--marker) 72%, transparent) 45%,
+      color-mix(in srgb, var(--marker) 80%, transparent) 85%,
+      color-mix(in srgb, var(--marker) 95%, transparent) calc(100% - 0.14em),
+      color-mix(in srgb, var(--marker) 0%, transparent) 100%
+    );
+    background-repeat: no-repeat;
+    background-position: 0 90%;
+    background-size: 100% 0.6em;
+    border-radius: 0.2em 0.55em 0.25em 0.6em / 0.45em 0.25em 0.5em 0.3em;
+    color: inherit;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* ---------- Controls: progress dots + pause ---------- */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    margin-top: var(--space-sm);
+    padding-inline: var(--gutter);
+  }
+
+  .dots {
     display: flex;
     align-items: center;
     gap: var(--space-2xs);
   }
 
-  .pain-controls[hidden] {
-    display: none;
+  .dot {
+    position: relative;
+    width: 0.5rem;
+    height: 0.5rem;
+    padding: 0;
+    background: var(--grey-300);
+    border: 0;
+    border-radius: var(--radius-full);
+    overflow: hidden;
+    cursor: pointer;
+    transition:
+      width 500ms var(--ease-expo),
+      background-color 200ms ease;
   }
 
-  .pain-dots {
-    display: flex;
+  /* Bigger hit area without a bigger dot. */
+  .dot::after {
+    content: '';
+    position: absolute;
+    inset: -0.875rem -0.25rem;
   }
 
-  /* Small visible dot inside a 26px tap area. */
-  .pain-dot,
-  .pain-toggle {
+  .dot:hover {
+    background: var(--grey-500);
+  }
+
+  .dot.is-current {
+    width: 2.5rem;
+    background: var(--grey-200);
+  }
+
+  .dot-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--color-primary);
+    border-radius: inherit;
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+
+  /* Static fill when the timer isn't running (reduced motion / JS off). */
+  .dot.is-current .dot-fill {
+    transform: none;
+  }
+
+  /* While autoplay runs, the current dot fills over one step. */
+  [data-autoplay] .dot.is-current .dot-fill {
+    animation: dot-fill var(--step) linear both;
+  }
+
+  [data-autoplay][data-paused] .dot.is-current .dot-fill {
+    animation-play-state: paused;
+  }
+
+  @keyframes dot-fill {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  .dot:focus-visible,
+  .pause:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 3px;
+  }
+
+  .pause {
     display: inline-grid;
     place-items: center;
-    width: var(--space-md);
-    height: var(--space-md);
+    width: 28px;
+    height: 28px;
+    margin-left: var(--space-3xs);
     padding: 0;
     background: none;
     border: 0;
-    border-radius: var(--radius-full);
-    color: var(--color-text-muted);
+    border-radius: 50%;
+    color: var(--grey-600);
     cursor: pointer;
-  }
-
-  .pain-dot::before {
-    content: '';
-    width: var(--space-2xs);
-    height: var(--space-2xs);
-    border-radius: var(--radius-full);
-    background: var(--color-border);
     transition:
-      background-color var(--duration-fast) var(--ease-standard),
-      transform var(--duration-fast) var(--ease-standard);
+      color 200ms ease,
+      background-color 200ms ease;
   }
 
-  .pain-dot:hover::before {
-    background: var(--color-text-muted);
-  }
-
-  .pain-dot[aria-current='true']::before {
-    background: var(--color-primary);
-    transform: scale(1.4);
-  }
-
-  .pain-toggle svg {
-    width: var(--space-sm);
-    height: var(--space-sm);
-    fill: currentColor;
-  }
-
-  .pain-toggle:hover {
-    color: var(--color-text);
-  }
-
-  .icon-play,
-  .pain-toggle[data-paused] .icon-pause {
+  .pause[hidden] {
     display: none;
   }
 
-  .pain-toggle[data-paused] .icon-play {
+  .pause:hover {
+    background: var(--grey-50);
+    color: var(--color-text);
+  }
+
+  .pause svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+  }
+
+  .icon-play,
+  .pause[data-user-paused] .icon-pause {
+    display: none;
+  }
+
+  .pause[data-user-paused] .icon-play {
     display: block;
   }
 
-  /* ---------- Fixed headline + supporting copy ---------- */
-  /* Bold sans answer under the serif "client voice" quotes. Plain
-     text colour; only the cost phrase is maroon, with a hand-drawn
-     underline that draws itself in once. */
-  .hero-headline {
-    max-width: 26ch;
-    margin-top: var(--space-xs);
-    font-family: var(--font-body);
-    font-size: var(--font-size-heading);
-    font-weight: 700;
-    line-height: 1.25;
-    letter-spacing: -0.035em;
-    color: var(--color-text);
-    text-wrap: balance;
-  }
+  /* ---------- Page-load entrance ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .track {
+      animation: track-in 1200ms var(--ease-expo) 150ms both;
+    }
 
-  .hl {
-    position: relative;
-    display: inline-block;
-    color: var(--color-primary);
-    white-space: nowrap;
-  }
+    .headline {
+      animation: rise 1000ms var(--ease-expo) both;
+    }
 
-  .hl-stroke {
-    position: absolute;
-    left: -2%;
-    width: 104%;
-    bottom: -0.32em;
-    height: 0.4em;
-    overflow: visible;
-    pointer-events: none;
-  }
+    .hl {
+      animation: hl-stroke 520ms cubic-bezier(0.45, 0.05, 0.4, 1) 800ms both;
+    }
 
-  .hl-stroke path {
-    fill: none;
-    stroke: var(--color-primary);
-    stroke-width: 3;
-    stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    animation: draw var(--duration-draw) var(--ease-out) 600ms forwards;
-  }
+    /* Slow push-out on the current photo; a block that leaves eases
+       back to its zoomed start over the glide. */
+    .block-photo {
+      transition: transform var(--glide) var(--ease-glide);
+    }
 
-  @keyframes draw {
-    to {
-      stroke-dashoffset: 0;
+    .block.is-current .block-photo {
+      transform: scale(1);
+      transition: transform 7000ms cubic-bezier(0.25, 0.6, 0.3, 1);
+    }
+
+    /* Text travels with its photo: it fades in over the same glide as
+       the block sliding into place (no delay), so photo and text arrive
+       together. Leaving, it fades out a little faster, so the outgoing
+       text is gone before it reaches the edge. */
+    .block-body {
+      transition: opacity var(--glide) var(--ease-glide);
+    }
+
+    .block:not(.is-current) .block-body {
+      opacity: 0;
+      transition:
+        opacity calc(var(--glide) * 0.6) var(--ease-glide),
+        visibility 0s linear calc(var(--glide) * 0.6);
     }
   }
 
+  /* Reduced motion: photos sit still at full size. */
   @media (prefers-reduced-motion: reduce) {
-    .hl-stroke path {
-      animation: none;
-      stroke-dashoffset: 0;
+    .block-photo {
+      transform: none;
     }
   }
 
-  @media (min-width: 48rem) {
+  @keyframes track-in {
+    from {
+      opacity: 0;
+      transform: translateX(3rem);
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  @keyframes hl-stroke {
+    from {
+      background-size: 0% 0.6em;
+    }
+  }
+
+  /* ---------- Laptop and up ---------- */
+  @media (min-width: 64rem) {
     .hero {
-      /* Shorter bottom so the solution boxes peek in below. */
-      padding-block: var(--space-3xl) var(--space-xl);
+      --gutter: var(--space-md);
+      min-height: 100svh;
+      padding-bottom: var(--space-md);
+    }
+
+    /* The hero is exactly one screen tall and the blocks stretch to
+       fill whatever the headline and dots leave, so the dots always sit
+       just above the bottom edge. The floor only kicks in on very short
+       windows. */
+    .block {
+      min-height: 26rem;
     }
   }
 </style>
 
 <script>
-  const root = document.querySelector<HTMLElement>('[data-pains]');
-  const items = root ? [...root.querySelectorAll<HTMLElement>('[data-pain]')] : [];
-  const dots = root ? [...root.querySelectorAll<HTMLButtonElement>('[data-pain-dot]')] : [];
-  const toggle = root?.querySelector<HTMLButtonElement>('[data-pain-toggle]');
-  const controls = root?.querySelector<HTMLElement>('[data-pain-controls]');
+  /* Keeps the headline on one line: shrink the font until the text
+     fits its box (never grows past the CSS size). */
+  const fitEl = document.querySelector<HTMLElement>('[data-fit]');
+  if (fitEl) {
+    const wide = window.matchMedia('(min-width: 40rem)');
+    const fit = () => {
+      fitEl.style.fontSize = '';
+      if (!wide.matches) return;
+      const need = fitEl.scrollWidth;
+      const have = fitEl.clientWidth;
+      if (need > have) {
+        const size = parseFloat(getComputedStyle(fitEl).fontSize);
+        fitEl.style.fontSize = `${Math.floor(size * (have / need) * 100) / 100}px`;
+      }
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    if ('ResizeObserver' in window) new ResizeObserver(fit).observe(fitEl.parentElement ?? fitEl);
+    else window.addEventListener('resize', fit);
+  }
+</script>
 
-  if (root && toggle && controls && items.length > 1) {
-    const INTERVAL_MS = 5000;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+<script>
+  /* Carousel: auto-advance every step (the CSS dot animation is the
+     clock), pause on hover / focus / hidden tab / pause button, and
+     keep the current block in sync with manual scrolling. */
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  const track = hero?.querySelector<HTMLElement>('[data-track]');
+  const pauseBtn = hero?.querySelector<HTMLButtonElement>('[data-pause]');
+
+  if (hero && track && pauseBtn) {
+    const blocks = [...track.querySelectorAll<HTMLElement>('[data-block]')];
+    const dots = [...hero.querySelectorAll<HTMLButtonElement>('[data-dot]')];
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* Copies make the loop endless in both directions (added here, so
+       there's no duplicate without JS):
+       - a copy of block 1 after the last block: it peeks in on the
+         last block, and going forward glides onto it, then silently
+         jumps back to the real block 1, which looks identical;
+       - a copy of the last block before block 1: swiping (or arrowing)
+         back from block 1 lands on it, then jumps to the real last
+         block. */
+    const makeCopy = (source: HTMLElement) => {
+      const copy = source.cloneNode(true) as HTMLElement;
+      copy.removeAttribute('id');
+      copy.removeAttribute('data-block');
+      copy.removeAttribute('role');
+      copy.removeAttribute('aria-roledescription');
+      copy.removeAttribute('aria-label');
+      copy.classList.remove('is-current');
+      copy.setAttribute('aria-hidden', 'true');
+      copy.querySelectorAll('a, button, [tabindex]').forEach((el) => el.setAttribute('tabindex', '-1'));
+      return copy;
+    };
+    const last = blocks.length - 1;
+    const clone = makeCopy(blocks[0]);
+    const headClone = makeCopy(blocks[last]);
+    track.append(clone);
+    track.prepend(headClone);
 
     let index = 0;
-    let timer: number | undefined;
-    // Reduced motion: start paused; the dots still work.
-    let userPaused = reduceMotion.matches;
-    let interacting = false; // hover or keyboard focus inside
+    let userPaused = false;
+    let hovering = false;
+    let focused = false;
 
-    const show = (next: number) => {
-      index = (next + items.length) % items.length;
-      items.forEach((item, i) => item.classList.toggle('is-active', i === index));
-      dots.forEach((dot, i) =>
-        i === index ? dot.setAttribute('aria-current', 'true') : dot.removeAttribute('aria-current'),
-      );
-      // ProcessChat.astro uses this for its placeholder.
-      document.dispatchEvent(
-        new CustomEvent('hero:pain', { detail: { text: items[index].dataset.text ?? '' } }),
-      );
+    const setCurrent = (next: number) => {
+      index = next;
+      blocks.forEach((b, i) => b.classList.toggle('is-current', i === index));
+      dots.forEach((d, i) => {
+        // Re-adding the class restarts the fill animation.
+        d.classList.remove('is-current');
+        d.removeAttribute('aria-current');
+        if (i === index) {
+          void d.offsetWidth;
+          d.classList.add('is-current');
+          d.setAttribute('aria-current', 'true');
+        }
+      });
     };
 
-    const stop = () => window.clearInterval(timer);
+    // Scroll position that puts an element flush at the start.
+    const posOf = (el: HTMLElement) => el.offsetLeft - headClone.offsetLeft;
+    // -1 = the copy before block 1, blocks.length = the copy after the last.
+    const slotOf = (i: number) => (i < 0 ? headClone : (blocks[i] ?? clone));
+    const offsetOf = (i: number) => posOf(slotOf(i));
 
-    const start = () => {
-      stop();
-      if (userPaused || interacting || document.hidden) return;
-      timer = window.setInterval(() => show(index + 1), INTERVAL_MS);
+    /* Eased glide between blocks. The browser's own smooth scroll is
+       short and abrupt, so the track is animated by hand: snapping is
+       switched off for the glide (it would fight it), then restored.
+       A swipe, wheel or key press during the glide hands control
+       straight back to the visitor. */
+    const GLIDE_MS = 1100; // keep in sync with --glide in the CSS
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    let gliding = 0;
+
+    const stopGlide = () => {
+      if (!gliding) return;
+      cancelAnimationFrame(gliding);
+      gliding = 0;
+      track.style.scrollSnapType = '';
     };
 
-    const syncToggle = () => {
-      toggle.toggleAttribute('data-paused', userPaused);
-      toggle.setAttribute('aria-label', userPaused ? 'Play rotating problems' : 'Pause rotating problems');
+    // Instant move with snapping off, so nothing animates or re-snaps.
+    const jump = (left: number) => {
+      track.style.scrollSnapType = 'none';
+      track.scrollLeft = left;
+      requestAnimationFrame(() => {
+        track.style.scrollSnapType = '';
+      });
     };
 
-    controls.hidden = false;
-    syncToggle();
-    start();
+    const glideTo = (left: number, done?: () => void) => {
+      stopGlide();
+      const from = track.scrollLeft;
+      const distance = left - from;
+      if (reduceMotion || Math.abs(distance) < 1) {
+        jump(left);
+        done?.();
+        return;
+      }
+      // Longer trips (a dot click several blocks away) get a bit more time.
+      const duration = GLIDE_MS * Math.min(1.5, 0.85 + Math.abs(distance) / (track.clientWidth * 4));
+      const start = performance.now();
+      track.style.scrollSnapType = 'none';
+      const frame = (now: number) => {
+        const t = Math.min(1, (now - start) / duration);
+        track.scrollLeft = from + distance * ease(t);
+        if (t < 1) gliding = requestAnimationFrame(frame);
+        else {
+          gliding = 0;
+          track.style.scrollSnapType = '';
+          done?.();
+        }
+      };
+      gliding = requestAnimationFrame(frame);
+    };
 
-    dots.forEach((dot, i) =>
-      dot.addEventListener('click', () => {
-        show(i);
-        start();
+    ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach((type) =>
+      track.addEventListener(type, stopGlide, { passive: true }),
+    );
+
+    // Start on the real block 1 (the copy of the last block is before it).
+    jump(offsetOf(0));
+
+    const clearCopies = () => {
+      clone.classList.remove('is-current');
+      headClone.classList.remove('is-current');
+    };
+
+    // From a copy, silently swap to the real block it stands for.
+    const resetFromClone = () => {
+      jump(offsetOf(0));
+      clearCopies();
+    };
+    const resetFromHeadClone = () => {
+      jump(offsetOf(last));
+      clearCopies();
+    };
+
+    const goTo = (i: number) => {
+      clearCopies();
+      // Forward past the last block: glide on to the copy of block 1.
+      if (i === blocks.length) {
+        setCurrent(0);
+        clone.classList.add('is-current');
+        glideTo(offsetOf(blocks.length), resetFromClone);
+        return;
+      }
+      // Back from block 1: glide on to the copy of the last block.
+      if (i === -1) {
+        setCurrent(last);
+        headClone.classList.add('is-current');
+        glideTo(offsetOf(-1), resetFromHeadClone);
+        return;
+      }
+      const next = (i + blocks.length) % blocks.length;
+      setCurrent(next);
+      glideTo(offsetOf(next));
+    };
+
+    // Which slot (-1 … blocks.length) is snapped in place after a manual scroll.
+    const nearest = () => {
+      let best = 0;
+      let bestDist = Infinity;
+      for (let i = -1; i <= blocks.length; i++) {
+        const dist = Math.abs(track.scrollLeft - offsetOf(i));
+        if (dist < bestDist) {
+          best = i;
+          bestDist = dist;
+        }
+      }
+      return best;
+    };
+
+    let settleTimer = 0;
+    const onSettle = () => {
+      if (gliding) return; // mid-glide, the target is already current
+      const n = nearest();
+      if (n === blocks.length) {
+        // Swiped forward onto the copy: land on the real block 1.
+        setCurrent(0);
+        resetFromClone();
+      } else if (n === -1) {
+        // Swiped back from block 1 onto the copy: land on the real last block.
+        setCurrent(last);
+        resetFromHeadClone();
+      } else if (n !== index) setCurrent(n);
+    };
+    if ('onscrollend' in window) track.addEventListener('scrollend', onSettle);
+    else
+      track.addEventListener('scroll', () => {
+        window.clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(onSettle, 120);
+      });
+
+    dots.forEach((d, i) => d.addEventListener('click', () => goTo(i)));
+
+    clone.addEventListener('click', () => goTo(blocks.length));
+    headClone.addEventListener('click', () => goTo(-1));
+
+    // Clicking a block that isn't current (the peeking one) goes to it.
+    blocks.forEach((b, i) =>
+      b.addEventListener('click', (event) => {
+        if (i === index) return;
+        event.preventDefault();
+        goTo(i);
       }),
     );
 
-    toggle.addEventListener('click', () => {
-      userPaused = !userPaused;
-      syncToggle();
-      start();
+    track.addEventListener('keydown', (event) => {
+      if (event.target !== track) return;
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        goTo(index + 1);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        goTo(index - 1);
+      }
     });
 
-    const pause = () => {
-      interacting = true;
-      stop();
-    };
-    const resume = () => {
-      interacting = false;
-      start();
-    };
+    if (!reduceMotion) {
+      hero.toggleAttribute('data-autoplay', true);
+      pauseBtn.hidden = false;
 
-    root.addEventListener('mouseenter', pause);
-    root.addEventListener('mouseleave', resume);
-    root.addEventListener('focusin', pause);
-    root.addEventListener('focusout', (event) => {
-      if (!root.contains(event.relatedTarget as Node | null)) resume();
-    });
-    document.addEventListener('visibilitychange', start);
+      const syncPaused = () => hero.toggleAttribute('data-paused', userPaused || hovering || focused || document.hidden);
+
+      // The fill animation finishing is the 5-second tick.
+      dots.forEach((d) =>
+        d.querySelector('.dot-fill')?.addEventListener('animationend', () => {
+          if (d.classList.contains('is-current')) goTo(index + 1);
+        }),
+      );
+
+      pauseBtn.addEventListener('click', () => {
+        userPaused = !userPaused;
+        pauseBtn.toggleAttribute('data-user-paused', userPaused);
+        pauseBtn.setAttribute('aria-label', userPaused ? 'Resume automatic scrolling' : 'Pause automatic scrolling');
+        syncPaused();
+      });
+
+      track.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'mouse') {
+          hovering = true;
+          syncPaused();
+        }
+      });
+      track.addEventListener('pointerleave', () => {
+        hovering = false;
+        syncPaused();
+      });
+      track.addEventListener('focusin', () => {
+        focused = true;
+        syncPaused();
+      });
+      track.addEventListener('focusout', (e) => {
+        if (!track.contains(e.relatedTarget as Node | null)) {
+          focused = false;
+          syncPaused();
+        }
+      });
+      document.addEventListener('visibilitychange', syncPaused);
+    }
   }
 </script>

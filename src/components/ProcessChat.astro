@@ -1,6 +1,6 @@
 ---
 /**
- * Chat-style enquiry box in the hero.
+ * Chat-style enquiry box (used at the end of "What we do").
  * ---------------------------------------------------------------
  * Looks like a chat, but no AI is involved: the message is sent to
  * the team via the same POST /api/interest handler as the contact
@@ -18,10 +18,13 @@
  *   3. Email → arrow (or "Send without email") → confirmation bubble.
  *
  * Bubbles are built with textContent only, never innerHTML.
- * The placeholder follows the hero's rotating pain point (listens
- * for the `hero:pain` event dispatched by Hero.astro).
  */
-const defaultPlaceholder = 'Describe a process that’s slowing you down…';
+interface Props {
+  /** Text shown in the empty box. */
+  placeholder?: string;
+}
+
+const { placeholder = 'Describe a process that’s slowing you down…' } = Astro.props;
 ---
 
 <div class="chat" data-chat>
@@ -36,8 +39,7 @@ const defaultPlaceholder = 'Describe a process that’s slowing you down…';
           name="problem"
           rows="1"
           maxlength="4000"
-          placeholder={defaultPlaceholder}
-          data-default-placeholder={defaultPlaceholder}></textarea>
+          placeholder={placeholder}></textarea>
       </div>
 
       <div class="chat-step" data-chat-step="email" hidden>
@@ -299,17 +301,6 @@ const defaultPlaceholder = 'Describe a process that’s slowing you down…';
       message.style.height = `${message.scrollHeight}px`;
     };
     message.addEventListener('input', autoGrow);
-
-    // Placeholder follows the hero's rotating pain point, but only
-    // while the box is untouched.
-    document.addEventListener('hero:pain', (event) => {
-      const text = (event as CustomEvent<{ text: string }>).detail?.text;
-      if (!text || step !== 'message' || message.value || document.activeElement === message) return;
-      message.placeholder = `e.g. ${text}`;
-    });
-    message.addEventListener('focus', () => {
-      message.placeholder = message.dataset.defaultPlaceholder ?? '';
-    });
 
     // Chat convention: Enter sends, Shift+Enter adds a new line.
     message.addEventListener('keydown', (event) => {

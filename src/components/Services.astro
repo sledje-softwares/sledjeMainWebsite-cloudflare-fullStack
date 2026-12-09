@@ -1,0 +1,319 @@
+---
+import ProcessChat from './ProcessChat.astro';
+
+/**
+ * What we do: the chat box in the centre, the services in a ring
+ * around it.
+ * ---------------------------------------------------------------
+ * - ≥64rem: one service above the box, one below, and two on each
+ *   side (upper and lower), so together they close a circle. Listed
+ *   clockwise from the top. Three sizes (lg / md / sm) so the ring
+ *   doesn't read as a table.
+ * - Below: the chat first, then the services as a simple list.
+ * - No lines, no animation.
+ *
+ * The first services come from PRODUCT.md; the data, consulting and
+ * infrastructure ones were added by the owner. The one-line summaries
+ * are PLACEHOLDER wording until the owner signs off.
+ */
+type Size = 'lg' | 'md' | 'sm';
+type Spot = 'top' | 'upper-right' | 'lower-right' | 'bottom' | 'lower-left' | 'upper-left';
+
+// Clockwise from the top.
+const services: { name: string; line: string; size: Size; spot: Spot }[] = [
+  { name: 'Custom software & automation', line: 'Tools that do the repetitive work for you.', size: 'lg', spot: 'top' },
+  { name: 'Data streamlining & architecture', line: 'One clean structure for data scattered across tools.', size: 'sm', spot: 'upper-right' },
+  { name: 'Data, analytics & AI', line: 'Dashboards and AI that answer real questions.', size: 'md', spot: 'lower-right' },
+  { name: 'Infrastructure', line: 'Cloud, networks and security built to grow with you.', size: 'lg', spot: 'bottom' },
+  { name: 'Managed IT & support', line: 'Systems kept updated, watched and running.', size: 'sm', spot: 'lower-left' },
+  { name: 'IT consulting', line: 'A clear, costed plan for what to fix first.', size: 'md', spot: 'upper-left' },
+];
+---
+
+<section id="services" class="services" aria-labelledby="services-heading">
+  <h2 id="services-heading" class="services-heading"><mark class="hl">What we do</mark></h2>
+
+  <div class="hub">
+    <div class="core">
+      <p class="core-heading">Explain your process before your competition executes it.</p>
+      <ProcessChat placeholder="Describe a process that’s slowing you down…" />
+    </div>
+
+    <ul class="ring" role="list">
+      {
+        services.map((s) => (
+          <li class:list={['node', `size-${s.size}`, `spot-${s.spot}`]}>
+            <h3 class="node-name">{s.name}</h3>
+            <p class="node-line">{s.line}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .services {
+    max-width: var(--layout-width);
+    margin-inline: auto;
+    padding: var(--space-2xl) var(--space-sm);
+  }
+
+  .services-heading {
+    margin: 0 0 var(--space-xl);
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+    font-weight: 650;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    color: var(--color-text);
+  }
+
+  /* Same highlighter pass as "slows" in the hero headline (static). */
+  .hl {
+    --marker: var(--color-marker);
+    margin-inline: -0.06em;
+    padding: 0 0.08em;
+    background-color: transparent;
+    background-image: linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--marker) 0%, transparent) 0,
+      color-mix(in srgb, var(--marker) 92%, transparent) 0.12em,
+      color-mix(in srgb, var(--marker) 72%, transparent) 45%,
+      color-mix(in srgb, var(--marker) 80%, transparent) 85%,
+      color-mix(in srgb, var(--marker) 95%, transparent) calc(100% - 0.14em),
+      color-mix(in srgb, var(--marker) 0%, transparent) 100%
+    );
+    background-repeat: no-repeat;
+    background-position: 0 90%;
+    background-size: 100% 0.6em;
+    border-radius: 0.2em 0.55em 0.25em 0.6em / 0.45em 0.25em 0.5em 0.3em;
+    color: inherit;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* ---------- Phones and tablets: chat first, then a list ---------- */
+  .hub {
+    display: grid;
+    gap: var(--space-lg);
+  }
+
+  .core {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .core-heading {
+    max-width: 20ch;
+    margin: 0 0 var(--space-xs);
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 1.3rem + 2.6vw, 3.5rem);
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: var(--color-text);
+    text-wrap: balance;
+  }
+
+  .core :global(.chat) {
+    max-width: 100%;
+  }
+
+  /* The centre's box is the section's main action: a taller bar,
+     larger text and a bigger send button than the default chat. */
+  /* Soft yellow glow in the hero's highlighter colour: the one warm
+     spot in the section, pulling the eye to the box. */
+  .core :global(.composer) {
+    padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-md);
+    border-color: color-mix(in srgb, var(--color-marker) 40%, var(--grey-300));
+    border-radius: 2rem;
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--color-marker) 30%, transparent),
+      0 0 2rem 0.25rem color-mix(in srgb, var(--color-marker) 45%, transparent);
+  }
+
+  .core :global(.composer:focus-within) {
+    border-color: var(--color-primary);
+  }
+
+  .core :global(textarea),
+  .core :global(input[type='email']) {
+    padding-block: var(--space-xs);
+    font-size: 1.125rem;
+  }
+
+  .core :global(.chat-send) {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .ring {
+    display: grid;
+    gap: var(--space-md);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .node-name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--color-text);
+  }
+
+  .node-line {
+    margin: 0.35em 0 0;
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+
+  /* Three sizes. */
+  .size-lg .node-name {
+    font-size: clamp(1.375rem, 1.1rem + 1vw, 1.875rem);
+  }
+
+  .size-md .node-name {
+    font-size: clamp(1.1875rem, 1rem + 0.6vw, 1.4375rem);
+  }
+
+  .size-sm .node-name {
+    font-size: 1.0625rem;
+  }
+
+  .size-lg .node-line {
+    font-size: 1.0625rem;
+  }
+
+  .size-md .node-line {
+    font-size: 0.9375rem;
+  }
+
+  .size-sm .node-line {
+    font-size: 0.875rem;
+  }
+
+  /* ---------- Desktop: the ring ---------- */
+  @media (min-width: 64rem) {
+    .services {
+      padding-inline: var(--space-md);
+    }
+
+    /* 3 columns × 4 rows. The box spans the two middle rows; the
+       ring's items take the cells around it. */
+    .hub {
+      grid-template-columns: 1fr minmax(30rem, 38rem) 1fr;
+      grid-template-rows: auto 1fr 1fr auto;
+      grid-template-areas:
+        '.          top     .'
+        'upper-left core    upper-right'
+        'lower-left core    lower-right'
+        '.          bottom  .';
+      column-gap: var(--space-xl);
+      row-gap: var(--space-lg);
+    }
+
+    .core {
+      grid-area: core;
+      align-self: center;
+    }
+
+    /* The list's items join the hub's grid directly. */
+    .ring {
+      display: contents;
+    }
+
+    .node {
+      max-width: 17rem;
+    }
+
+    .spot-top {
+      grid-area: top;
+    }
+
+    .spot-bottom {
+      grid-area: bottom;
+    }
+
+    .spot-top,
+    .spot-bottom {
+      justify-self: center;
+      max-width: 22rem;
+      text-align: center;
+    }
+
+    /* Off-centre on purpose, so the ring doesn't look too perfect:
+       the top one leans right, the bottom one leans left, and both sit
+       a touch further out from the box. */
+    .spot-top {
+      transform: translate(4.5rem, -0.75rem);
+    }
+
+    .spot-bottom {
+      transform: translate(-3rem, 2rem);
+    }
+
+    .spot-upper-left {
+      grid-area: upper-left;
+    }
+
+    .spot-lower-left {
+      grid-area: lower-left;
+    }
+
+    .spot-upper-right {
+      grid-area: upper-right;
+    }
+
+    .spot-lower-right {
+      grid-area: lower-right;
+    }
+
+    .spot-upper-left,
+    .spot-lower-left {
+      justify-self: end;
+      text-align: right;
+    }
+
+    .spot-upper-right,
+    .spot-lower-right {
+      justify-self: start;
+    }
+
+    /* Side items sit towards the top and bottom of the box, so with
+       the top and bottom items they trace a circle. */
+    .spot-upper-left,
+    .spot-upper-right {
+      align-self: start;
+    }
+
+    .spot-lower-left,
+    .spot-lower-right {
+      align-self: end;
+    }
+
+    /* Nudges so the ring feels drawn by hand, not plotted:
+       upper-left and lower-right step out and up; upper-right and
+       lower-left step in and down. */
+    .spot-upper-left {
+      transform: translate(-2.5rem, -1.25rem);
+    }
+
+    .spot-lower-right {
+      transform: translate(2.5rem, -1.25rem);
+    }
+
+    .spot-upper-right {
+      transform: translate(-1.25rem, 1.25rem);
+    }
+
+    .spot-lower-left {
+      transform: translate(1.25rem, 1.25rem);
+    }
+  }
+</style>

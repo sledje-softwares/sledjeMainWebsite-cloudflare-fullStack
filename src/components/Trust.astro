@@ -1,0 +1,86 @@
+---
+/**
+ * Trust: a rounded grey panel, centred at ~75% width, with the heading
+ * on top and a real handshake below, arms running off the panel edges.
+ * ---------------------------------------------------------------
+ * White section after the dark "Where we exist" band. The photo's
+ * wall was removed (transparent background), so the arms sit straight
+ * on the panel grey.
+ *
+ * Photo: supplied by the client (suited handshake on grey). Check
+ * the licence / attribution terms of its source before launch.
+ * Background removed and cropped for this section
+ * (public/images/trust/).
+ */
+---
+
+<section class="trust" aria-labelledby="trust-heading">
+  <div class="card">
+    <h2 id="trust-heading" class="trust-heading">
+      Trust develops with your business process, not your problem statement.
+    </h2>
+
+    <img
+      class="handshake"
+      src="/images/trust/handshake-1600.webp"
+      srcset="/images/trust/handshake-800.webp 800w, /images/trust/handshake-1600.webp 1600w"
+      sizes="(min-width: 56rem) 85vw, 110vw"
+      width="1600"
+      height="678"
+      alt="Two people in suits shaking hands, their arms reaching in from either side."
+      loading="lazy"
+      decoding="async"
+    />
+  </div>
+</section>
+
+<style>
+  .trust {
+    padding: var(--space-2xl) var(--space-sm);
+    background: var(--color-background);
+  }
+
+  /* Apple-style tile: a soft grey panel, rounded, centred at ~75% of
+     the screen. Headline sits at the top, the handshake fills the
+     bottom and its arms run off the panel's left and right edges. */
+  .card {
+    width: min(100%, 75vw);
+    margin-inline: auto;
+    padding-top: clamp(var(--space-lg), 4.5vw, var(--space-xl));
+    background: var(--grey-50);
+    border-radius: clamp(1.25rem, 2.5vw, 2rem);
+    overflow: hidden;
+  }
+
+  .trust-heading {
+    position: relative;
+    z-index: 1;
+    max-width: 22ch;
+    margin: 0 auto;
+    padding-inline: var(--space-md);
+    font-family: var(--font-display);
+    font-size: clamp(1.625rem, 1.1rem + 2vw, 2.625rem);
+    font-weight: 650;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    text-align: center;
+    text-wrap: balance;
+    color: var(--color-text);
+  }
+
+  /* Slightly wider than the panel and centred, so the photo's own cut
+     edges fall outside it and the arms read as reaching in. Pulled up
+     under the heading (the photo's middle is empty above the clasp),
+     so the line sits just over the handshake. */
+  .handshake {
+    display: block;
+    width: 112%;
+    max-width: none;
+    height: auto;
+    margin: -3% 0 0 -6%;
+  }
+
+  @media (max-width: 47.99rem) {
+    .card { width: 100%; }
+  }
+</style>

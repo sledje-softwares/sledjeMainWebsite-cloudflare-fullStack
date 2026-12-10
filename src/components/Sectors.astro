@@ -1,267 +1,292 @@
 ---
 /**
- * Where we've worked: the sectors, on a full-screen dark band.
+ * Where we exist: pick a sector, the band becomes its photo.
  * ---------------------------------------------------------------
- * The one high-contrast section on the page, so it reads as a
- * chapter break after the white hero and services.
+ * A full-bleed band. The heading stays fixed top-left. On the right,
+ * the sector names act as tabs; choosing one cross-fades the
+ * background to that sector's photo; one line on what Sledje does
+ * there sits centred along the bottom of the photo, like a caption.
  *
- * Each sector shows: a simple line icon, the sector name, the
- * problem in the client's words, and what Sledje built there.
- * - ≥56rem: three columns split by thin rules, filling the screen.
- * - Below: stacked.
+ * Sizing is fixed so nothing jumps when switching:
+ * - on desktop the band is one screen tall (not content-driven);
+ * - all the one-line panels sit in the same grid cell and only fade,
+ *   so the block is always as tall as the tallest one.
  *
- * Sectors and projects come from PRODUCT.md ("Prior project areas").
- * The client quotes are PLACEHOLDER wording until the owner signs
- * off. "Order-to-dispatch tracking" is a PLACEHOLDER project;
- * confirm it before launch.
+ * Photos keep their subjects left of centre (truck, rider, family,
+ * student), so the text column sits on the right over a darker shade.
+ * - ≥56rem: heading top-left, names + details on the right.
+ * - Below: photo shows at the top, names and details stacked under
+ *   it over a bottom shade.
+ * - Click / tap a name, or arrow keys between names (ARIA tabs).
+ * - Never rotates by itself; the hero already does.
+ * - No JS: the first sector shows.
+ *
+ * Photos are graded to the hero's dark tone (public/images/sectors/).
+ * Unsplash License, free for commercial use, no credit needed:
+ * - supply:    Al Yori,      unsplash.com/photos/Wy3jmaA8Lh8
+ * - commerce:  Daniel Radu,  unsplash.com/photos/7OO4oSha-1A
+ * - insurance: Seljan Salim, unsplash.com/photos/Gcm4cqMu7xY
+ * - education: Nuril Ahsan,  unsplash.com/photos/vyj-Cs436bU
+ *
+ * Supply chain, e-commerce and insurance come from PRODUCT.md; education
+ * was added by the owner. The one-liners are PLACEHOLDER wording
+ * (education especially) until the owner signs off.
  */
-interface Project {
-  title: string;
-  summary: string;
-  ongoing?: boolean;
-}
-
 interface Sector {
+  id: string;
   name: string;
-  icon: 'supply' | 'commerce' | 'insurance';
-  quote: string;
-  projects: Project[];
+  /** object-position: keeps the subject in frame on narrow screens. */
+  focus: string;
+  /** One line: what we did there. */
+  line: string;
 }
 
 const sectors: Sector[] = [
-  {
-    name: 'Supply chain',
-    icon: 'supply',
-    quote: 'The system says we have stock. The shelf says we don’t.',
-    projects: [
-      { title: 'Inventory you can trust', summary: 'Stock that matches the shelf, and reorders before you run out.' },
-      { title: 'Order-to-dispatch tracking', summary: 'Every order’s status in one place, without chasing calls.' },
-    ],
-  },
-  {
-    name: 'E-commerce',
-    icon: 'commerce',
-    quote: 'We sell well in person. Online, orders get lost.',
-    projects: [
-      { title: 'Taking a business online', summary: 'Catalogue, orders, payments and dispatch in one flow.' },
-    ],
-  },
-  {
-    name: 'Insurance',
-    icon: 'insurance',
-    quote: 'We find the bad claims after we’ve paid them.',
-    projects: [
-      { title: 'Claims risk screening', summary: 'Flag risky claims early and fast-track the clean ones.', ongoing: true },
-    ],
-  },
+  { id: 'supply', name: 'Supply chain', focus: '28% 55%', line: 'Stock that matches the shelf, and orders tracked to dispatch.' },
+  { id: 'commerce', name: 'E-commerce', focus: '34% 55%', line: 'Taking businesses online, from catalogue to doorstep.' },
+  { id: 'insurance', name: 'Insurance', focus: '30% 50%', line: 'Spotting risky claims early, fast-tracking the clean ones.' },
+  { id: 'education', name: 'Education', focus: '45% 45%', line: 'Less paperwork for schools, more time for teaching.' },
 ];
 ---
 
-<section id="work" class="sectors" aria-labelledby="sectors-heading">
+<section id="work" class="sectors" aria-labelledby="sectors-heading" data-sectors>
+  <div class="backdrops" aria-hidden="true">
+    {
+      sectors.map((s, i) => (
+        <img
+          class:list={['backdrop', { 'is-active': i === 0 }]}
+          data-backdrop={i}
+          src={`/images/sectors/sector-${s.id}-1200.webp`}
+          srcset={`/images/sectors/sector-${s.id}-1200.webp 1200w, /images/sectors/sector-${s.id}-2400.webp 2400w`}
+          sizes="100vw"
+          width="2400"
+          height="1500"
+          alt=""
+          style={`object-position: ${s.focus}`}
+          loading="lazy"
+          decoding="async"
+        />
+      ))
+    }
+  </div>
+
   <div class="sectors-inner">
-    <header class="sectors-head">
-      <h2 id="sectors-heading">Where we’ve worked</h2>
-      <p class="sectors-intro">Real projects for real businesses, in three sectors.</p>
-    </header>
+    <h2 id="sectors-heading" class="sectors-heading"><mark class="hl">Where we exist</mark></h2>
 
-    <ul class="sector-list" role="list">
+    <div class="stage">
+      <div class="tabs" role="tablist" aria-label="Sectors" aria-orientation="vertical">
+        {
+          sectors.map((s, i) => (
+            <button
+              type="button"
+              class="tab"
+              role="tab"
+              id={`sector-tab-${s.id}`}
+              aria-controls={`sector-panel-${s.id}`}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              tabindex={i === 0 ? 0 : -1}
+              data-tab={i}>
+              {s.name}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="panels">
       {
-        sectors.map((sector) => (
-          <li class="sector">
-            <svg class="sector-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-              {sector.icon === 'supply' && (
-                <>
-                  <path d="M6 40V20l18-10 18 10v20" />
-                  <path d="M6 40h36" />
-                  <rect x="13" y="28" width="9" height="12" />
-                  <rect x="22" y="28" width="9" height="12" />
-                  <rect x="17.5" y="19" width="9" height="9" />
-                </>
-              )}
-              {sector.icon === 'commerce' && (
-                <>
-                  <rect x="5" y="8" width="38" height="26" rx="3" />
-                  <path d="M17 40h14M24 34v6" />
-                  <path d="M17 16h2.5l3 10h9l2.5-7H21" />
-                  <circle cx="23.5" cy="29.5" r="0.6" />
-                  <circle cx="30.5" cy="29.5" r="0.6" />
-                </>
-              )}
-              {sector.icon === 'insurance' && (
-                <>
-                  <path d="M24 5l16 6v11c0 10-7 17-16 21C15 39 8 32 8 22V11l16-6z" />
-                  <path d="M17 24l5 5 9-10" />
-                </>
-              )}
-            </svg>
-
-            <h3 class="sector-name">{sector.name}</h3>
-            <p class="sector-quote">“{sector.quote}”</p>
-
-            <div class="sector-built">
-              <p class="built-label">What we built</p>
-              <ul class="project-list" role="list">
-                {sector.projects.map((p) => (
-                  <li class="project">
-                    <p class="project-title">
-                      {p.title}
-                      {p.ongoing && <span class="project-status">Ongoing</span>}
-                    </p>
-                    <p class="project-summary">{p.summary}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </li>
+        sectors.map((s, i) => (
+          <div
+            class:list={['panel', { 'is-active': i === 0 }]}
+            role="tabpanel"
+            id={`sector-panel-${s.id}`}
+            aria-labelledby={`sector-tab-${s.id}`}
+            data-panel={i}
+            inert={i !== 0}>
+            <p class="line">{s.line}</p>
+          </div>
         ))
       }
-    </ul>
+    </div>
   </div>
 </section>
 
 <style>
   .sectors {
     --on-dark: #ffffff;
-    --on-dark-muted: rgb(255 255 255 / 0.66);
-    --rule-dark: rgb(255 255 255 / 0.12);
+    --fade: 900ms;
+    position: relative;
     display: flex;
-    align-items: center;
-    min-height: 100svh;
-    padding-block: var(--space-2xl);
+    overflow: hidden;
+    isolation: isolate;
     color: var(--on-dark);
     background: var(--color-secondary);
   }
 
+  /* ---------- Background photos ---------- */
+  .backdrops {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity var(--fade) ease;
+  }
+
+  .backdrop.is-active {
+    opacity: 1;
+  }
+
+  /* One shade over every photo. Phones: clear at the top so the
+     photo shows, dark from the middle down where the text sits. */
+  .backdrops::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to bottom, rgb(10 11 13 / 0.6) 0%, rgb(10 11 13 / 0) 22%),
+      linear-gradient(to top, rgb(10 11 13 / 0.94) 0%, rgb(10 11 13 / 0.86) 45%, rgb(10 11 13 / 0.2) 75%);
+  }
+
+  /* ---------- Layout ---------- */
   .sectors-inner {
+    display: flex;
+    flex-direction: column;
     width: 100%;
     max-width: var(--layout-width);
     margin-inline: auto;
-    padding-inline: var(--space-sm);
+    padding: var(--space-xl) var(--space-sm);
   }
 
-  .sectors-head {
-    max-width: 40rem;
-    margin-bottom: var(--space-xl);
-  }
-
-  .sectors-head h2 {
+  /* Same size and weight as "What we do". */
+  .sectors-heading {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4.5rem);
-    font-weight: 650;
-    line-height: 1;
-    letter-spacing: -0.04em;
-    color: var(--on-dark);
-  }
-
-  .sectors-intro {
-    margin: var(--space-sm) 0 0;
-    font-size: clamp(1rem, 0.92rem + 0.35vw, 1.25rem);
-    line-height: 1.5;
-    color: var(--on-dark-muted);
-  }
-
-  .sector-list {
-    display: grid;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .sector {
-    display: flex;
-    flex-direction: column;
-    padding-block: var(--space-lg);
-    border-top: 1px solid var(--rule-dark);
-  }
-
-  .sector-icon {
-    width: 2.75rem;
-    height: 2.75rem;
-    fill: none;
-    stroke: var(--on-dark);
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    opacity: 0.9;
-  }
-
-  .sector-name {
-    margin: var(--space-md) 0 0;
-    font-family: var(--font-display);
-    font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+    font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
     font-weight: 650;
     line-height: 1.05;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.035em;
     color: var(--on-dark);
   }
 
-  .sector-quote {
-    max-width: 24ch;
-    margin: var(--space-sm) 0 0;
-    font-family: var(--font-voice);
-    font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
-    line-height: 1.25;
-    color: var(--on-dark-muted);
-    text-wrap: balance;
+  /* Same highlighter stroke as "What we do", in a pale, see-through
+     yellow so it doesn't glare on the dark band. */
+  .sectors-heading :global(.hl) {
+    --marker: color-mix(in srgb, var(--color-marker) 30%, transparent);
   }
 
-  .sector-built {
-    margin-top: var(--space-lg);
-    padding-top: var(--space-sm);
-    border-top: 1px solid var(--rule-dark);
+  /* Phones: leave the top of the band to the photo. */
+  .stage {
+    /* Size of the sector names; the indent below is derived from it. */
+    --names-size: clamp(2rem, 1.4rem + 2.2vw, 3.25rem);
+    /* Names are indented to make room for the marker bar. */
+    --names-indent: calc(var(--names-size) * 0.9);
+    margin-top: clamp(11rem, 48vw, 18rem);
   }
 
-  .built-label {
-    margin: 0 0 var(--space-xs);
-    font-size: 0.875rem;
-    color: var(--on-dark-muted);
-  }
-
-  .project-list {
-    display: grid;
-    gap: var(--space-sm);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .project-title {
+  /* ---------- Sector names (tabs) ---------- */
+  .tabs {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2xs);
-    margin: 0;
-    font-weight: 600;
-    color: var(--on-dark);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15em;
+    font-size: var(--names-size);
   }
 
-  .project-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    padding: 0.15em 0.6em;
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: var(--on-dark);
-    border: 1px solid var(--rule-dark);
-    border-radius: var(--radius-full);
+  .tab {
+    position: relative;
+    padding: 0.05em 0 0.05em var(--names-indent);
+    font: inherit;
+    font-family: var(--font-display);
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    text-align: left;
+    color: rgb(255 255 255 / 0.42);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transition: color 300ms ease;
   }
 
-  /* Live dot: the oxblood accent, lifted so it shows on dark. */
-  .project-status::before {
+  /* Marker beside the selected name: a short pale-yellow bar,
+     echoing the heading's highlighter. */
+  .tab::before {
     content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
     width: 0.45em;
-    height: 0.45em;
-    background: #c4475a;
-    border-radius: 50%;
+    height: 0.09em;
+    background: var(--color-marker);
+    border-radius: 1px;
+    opacity: 0;
+    transform: translateY(-50%) scaleX(0);
+    transform-origin: left center;
+    transition:
+      opacity 300ms ease,
+      transform 400ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  .project-summary {
-    margin: 0.2em 0 0;
-    font-size: 0.9375rem;
-    line-height: 1.5;
-    color: var(--on-dark-muted);
+  .tab:hover {
+    color: rgb(255 255 255 / 0.75);
+  }
+
+  .tab[aria-selected='true'] {
+    color: var(--on-dark);
+    cursor: default;
+  }
+
+  .tab[aria-selected='true']::before {
+    opacity: 1;
+    transform: translateY(-50%) scaleX(1);
+  }
+
+  .tab:focus-visible {
+    outline: 2px solid var(--on-dark);
+    outline-offset: 4px;
+    border-radius: 0.25rem;
+  }
+
+  /* ---------- Details: all panels share one cell, only fade ---------- */
+  /* The one-liner: a caption centred along the bottom of the photo. */
+  .panels {
+    display: grid;
+    justify-items: center;
+    margin-top: var(--space-xl);
+    text-align: center;
+  }
+
+  .panel {
+    grid-area: 1 / 1;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 400ms ease,
+      visibility 0s linear 400ms;
+  }
+
+  .panel.is-active {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 500ms ease 150ms,
+      visibility 0s;
+  }
+
+  .line {
+    margin: 0;
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+    line-height: 1.4;
+    color: rgb(255 255 255 / 0.88);
+    text-wrap: balance;
   }
 
   @media (min-width: 48rem) {
@@ -270,37 +295,115 @@ const sectors: Sector[] = [
     }
   }
 
-  /* Three columns, split by thin vertical rules. */
+  /* ---------- Desktop: heading top-left, column on the right ---------- */
   @media (min-width: 56rem) {
-    .sector-list {
-      grid-template-columns: repeat(3, 1fr);
-      border-top: 1px solid var(--rule-dark);
+    .sectors {
+      /* A little taller than one screen (with a floor for short
+         windows), so switching sectors never resizes it. */
+      min-height: max(44rem, 106svh);
     }
 
-    .sector {
-      padding: var(--space-lg) var(--space-lg) 0;
-      border-top: 0;
+    /* Dark on the right where the text is; the subject on the left
+       stays clear. A light top shade keeps the heading crisp. */
+    .backdrops::after {
+      background:
+        linear-gradient(to bottom, rgb(10 11 13 / 0.55) 0%, rgb(10 11 13 / 0) 26%),
+        linear-gradient(to top, rgb(10 11 13 / 0.75) 0%, rgb(10 11 13 / 0) 24%),
+        linear-gradient(to left, rgb(10 11 13 / 0.9) 0%, rgb(10 11 13 / 0.78) 30%, rgb(10 11 13 / 0.2) 62%, rgb(10 11 13 / 0.1) 100%);
     }
 
-    .sector:first-child {
-      padding-left: 0;
+    .sectors-inner {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
     }
 
-    .sector:last-child {
-      padding-right: 0;
+    .panels {
+      margin-top: var(--space-lg);
+      /* Sits lower, closer to the bottom edge of the photo. */
+      margin-bottom: calc(var(--space-xl) * -0.6);
     }
 
-    .sector + .sector {
-      border-left: 1px solid var(--rule-dark);
+    /* One line on desktop. */
+    .line {
+      white-space: nowrap;
     }
 
-    /* Push "What we built" to the bottom so the three line up. */
-    .sector-built {
-      margin-top: auto;
+    .stage {
+      align-self: center;
+      justify-self: end;
+      width: min(100%, 25rem);
+      /* Sit a little further right than the heading's edge, using the
+         spare margin beside the content width (never past the screen
+         padding, so nothing gets cut off on narrower laptops). */
+      margin-right: calc(-1 * min(var(--space-2xl), max(0px, (100vw - var(--layout-width)) / 2)));
+      margin-top: var(--space-lg);
     }
+  }
 
-    .sector-quote {
-      margin-bottom: var(--space-xl);
+  @media (prefers-reduced-motion: reduce) {
+    .backdrop,
+    .panel,
+    .panel.is-active,
+    .tab::before {
+      transition: none;
     }
   }
 </style>
+
+<script>
+  /* Tabs: choosing a sector swaps the background photo and the
+     details. Arrow keys / Home / End move between names. */
+  const root = document.querySelector<HTMLElement>('[data-sectors]');
+  if (root) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
+    const backdrops = [...root.querySelectorAll<HTMLElement>('[data-backdrop]')];
+
+    const select = (i: number, focus = false) => {
+      tabs.forEach((t, n) => {
+        const on = n === i;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+      });
+      panels.forEach((p, n) => {
+        p.classList.toggle('is-active', n === i);
+        p.inert = n !== i;
+      });
+      backdrops.forEach((b, n) => b.classList.toggle('is-active', n === i));
+      if (focus) tabs[i].focus();
+    };
+
+    const keyTarget = (key: string, i: number) => {
+      const last = tabs.length - 1;
+      if (key === 'ArrowDown' || key === 'ArrowRight') return i === last ? 0 : i + 1;
+      if (key === 'ArrowUp' || key === 'ArrowLeft') return i === 0 ? last : i - 1;
+      if (key === 'Home') return 0;
+      if (key === 'End') return last;
+      return -1;
+    };
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(i));
+      tab.addEventListener('keydown', (e) => {
+        const next = keyTarget(e.key, i);
+        if (next < 0) return;
+        e.preventDefault();
+        select(next, true);
+      });
+    });
+
+    // Warm the other photos once the band is near, so the first
+    // switch doesn't wait on a download.
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          backdrops.forEach((b) => b.setAttribute('loading', 'eager'));
+          io.disconnect();
+        },
+        { rootMargin: '400px' },
+      );
+      io.observe(root);
+    }
+  }
+</script>

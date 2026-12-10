@@ -16,8 +16,9 @@
  *   arrow keys (when the track has focus) all work.
  * - Clicking the peeking block goes to it.
  * - The dot under the active block fills over the 5s, so the
- *   timer is visible. Hover, keyboard focus inside, a background
- *   tab or the pause button stop it.
+ *   timer is visible. It keeps going whatever the mouse or keyboard
+ *   does; only the pause button stops it (and a background tab,
+ *   where nobody is watching).
  * - Reduced motion: never auto-advances; blocks stay where the
  *   visitor puts them.
  * - No JS: the blocks are still a swipeable, snapping row.
@@ -149,6 +150,8 @@ const blocks = [
     --peek: clamp(1.5rem, 4vw, 3.5rem);
     --gap: var(--space-xs);
     --block-radius: 1.75rem;
+    /* How much of the next section shows below the hero. */
+    --peek-next: 4.75rem;
     /* Block-to-block glide: keep in sync with GLIDE_MS in the script. */
     --glide: 1100ms;
     --ease-glide: cubic-bezier(0.65, 0, 0.35, 1);
@@ -227,7 +230,10 @@ const blocks = [
        next block shows exactly gutter + peek. */
     flex: 0 0 100%;
     display: flex;
-    min-height: 34rem;
+    /* Phones: sized so the hero ends a little before the bottom of
+       the screen and the next section peeks in (17rem ≈ everything
+       in the hero that isn't the block). */
+    min-height: max(22rem, calc(100svh - 17rem - var(--peek-next)));
     border-radius: var(--block-radius);
     scroll-snap-align: start;
     scroll-snap-stop: always;
@@ -359,30 +365,6 @@ const blocks = [
      at the edge, so it waits until the block arrives. */
   .block:not(.is-current) .block-body {
     visibility: hidden;
-  }
-
-  /* Highlighter pass over "slows". */
-  .hl {
-    --marker: var(--color-marker);
-    margin-inline: -0.06em;
-    padding: 0 0.08em;
-    background-color: transparent;
-    background-image: linear-gradient(
-      100deg,
-      color-mix(in srgb, var(--marker) 0%, transparent) 0,
-      color-mix(in srgb, var(--marker) 92%, transparent) 0.12em,
-      color-mix(in srgb, var(--marker) 72%, transparent) 45%,
-      color-mix(in srgb, var(--marker) 80%, transparent) 85%,
-      color-mix(in srgb, var(--marker) 95%, transparent) calc(100% - 0.14em),
-      color-mix(in srgb, var(--marker) 0%, transparent) 100%
-    );
-    background-repeat: no-repeat;
-    background-position: 0 90%;
-    background-size: 100% 0.6em;
-    border-radius: 0.2em 0.55em 0.25em 0.6em / 0.45em 0.25em 0.5em 0.3em;
-    color: inherit;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
   }
 
   /* ---------- Controls: progress dots + pause ---------- */
@@ -582,14 +564,14 @@ const blocks = [
   @media (min-width: 64rem) {
     .hero {
       --gutter: var(--space-md);
-      min-height: 100svh;
+      /* A little under one screen, so the top of "What we do" peeks
+         in at the bottom and invites a scroll. */
+      min-height: calc(100svh - var(--peek-next));
       padding-bottom: var(--space-md);
     }
 
-    /* The hero is exactly one screen tall and the blocks stretch to
-       fill whatever the headline and dots leave, so the dots always sit
-       just above the bottom edge. The floor only kicks in on very short
-       windows. */
+    /* The blocks stretch to fill whatever the headline and dots leave.
+       The floor only kicks in on very short windows. */
     .block {
       min-height: 26rem;
     }
@@ -621,7 +603,7 @@ const blocks = [
 
 <script>
   /* Carousel: auto-advance every step (the CSS dot animation is the
-     clock), pause on hover / focus / hidden tab / pause button, and
+     clock), pause only via the pause button or a hidden tab, and
      keep the current block in sync with manual scrolling. */
   const hero = document.querySelector<HTMLElement>('[data-hero]');
   const track = hero?.querySelector<HTMLElement>('[data-track]');
@@ -660,8 +642,6 @@ const blocks = [
 
     let index = 0;
     let userPaused = false;
-    let hovering = false;
-    let focused = false;
 
     const setCurrent = (next: number) => {
       index = next;
@@ -842,7 +822,7 @@ const blocks = [
       hero.toggleAttribute('data-autoplay', true);
       pauseBtn.hidden = false;
 
-      const syncPaused = () => hero.toggleAttribute('data-paused', userPaused || hovering || focused || document.hidden);
+      const syncPaused = () => hero.toggleAttribute('data-paused', userPaused || document.hidden);
 
       // The fill animation finishing is the 5-second tick.
       dots.forEach((d) =>
@@ -858,26 +838,6 @@ const blocks = [
         syncPaused();
       });
 
-      track.addEventListener('pointerenter', (e) => {
-        if (e.pointerType === 'mouse') {
-          hovering = true;
-          syncPaused();
-        }
-      });
-      track.addEventListener('pointerleave', () => {
-        hovering = false;
-        syncPaused();
-      });
-      track.addEventListener('focusin', () => {
-        focused = true;
-        syncPaused();
-      });
-      track.addEventListener('focusout', (e) => {
-        if (!track.contains(e.relatedTarget as Node | null)) {
-          focused = false;
-          syncPaused();
-        }
-      });
       document.addEventListener('visibilitychange', syncPaused);
     }
   }

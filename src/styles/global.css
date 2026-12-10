@@ -136,3 +136,29 @@ html.menu-lock {
   background: var(--color-selection);
   color: var(--color-text);
 }
+
+/* Yellow highlighter stroke, shared by the hero's "slows" and the
+   section headings ("What we do", "Where we exist"). One definition
+   so they always match. The hero adds its draw-on animation. */
+.hl {
+  --marker: var(--color-marker);
+  margin-inline: -0.06em;
+  padding: 0 0.08em;
+  background-color: transparent;
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--marker) 0%, transparent) 0,
+    color-mix(in srgb, var(--marker) 92%, transparent) 0.12em,
+    color-mix(in srgb, var(--marker) 72%, transparent) 45%,
+    color-mix(in srgb, var(--marker) 80%, transparent) 85%,
+    color-mix(in srgb, var(--marker) 95%, transparent) calc(100% - 0.14em),
+    color-mix(in srgb, var(--marker) 0%, transparent) 100%
+  );
+  background-repeat: no-repeat;
+  background-position: 0 90%;
+  background-size: 100% 0.6em;
+  border-radius: 0.2em 0.55em 0.25em 0.6em / 0.45em 0.25em 0.5em 0.3em;
+  color: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}

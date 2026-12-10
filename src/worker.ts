@@ -99,14 +99,22 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function buildNotificationEmail(problem: string, email: string, submittedAt: string) {
+function buildNotificationEmail(
+  problem: string,
+  email: string,
+  submittedAt: string,
+  name: string,
+  org: string,
+) {
   const safeProblem = escapeHtml(problem).replace(/\n/g, '<br />');
   const safeEmail = email ? escapeHtml(email) : null;
+  const from = [name, org].filter(Boolean).map(escapeHtml).join(', ');
 
   const html = `
     <div style="font-family: -apple-system, Segoe UI, Roboto, sans-serif; max-width: 560px; margin: 0 auto; color: #1C1A17;">
       <h2 style="color: #7A1F2B; font-size: 18px; margin-bottom: 4px;">New problem-capture submission</h2>
       <p style="color: #6B6560; font-size: 13px; margin-top: 0;">${escapeHtml(submittedAt)}</p>
+      ${from ? `<p style="font-size: 14px; margin: 0;"><strong>From:</strong> ${from}</p>` : ''}
       <div style="background: #FDFDFD; border: 1px solid #E5E1DB; border-left: 3px solid #7A1F2B; border-radius: 8px; padding: 16px; margin: 16px 0;">
         <p style="margin: 0; white-space: pre-wrap;">${safeProblem}</p>
       </div>
@@ -123,11 +131,14 @@ function buildNotificationEmail(problem: string, email: string, submittedAt: str
 interface InterestPayload {
   problem?: string;
   email?: string;
+  name?: string;
+  org?: string; // the visitor's company
   company?: string; // honeypot — humans never fill this in
 }
 
 const MAX_PROBLEM_LENGTH = 4000;
 const MAX_EMAIL_LENGTH = 320;
+const MAX_NAME_LENGTH = 160;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function jsonResponse(body: unknown, status: number): Response {
@@ -154,6 +165,8 @@ async function handleInterestPost(request: Request, env: Env): Promise<Response>
 
   const problem = (payload.problem ?? '').trim();
   const email = (payload.email ?? '').trim();
+  const name = (payload.name ?? '').trim().slice(0, MAX_NAME_LENGTH);
+  const org = (payload.org ?? '').trim().slice(0, MAX_NAME_LENGTH);
 
   if (!problem) {
     return jsonResponse({ ok: false, error: 'Tell us what happened before you send this.' }, 400);
@@ -179,11 +192,11 @@ async function handleInterestPost(request: Request, env: Env): Promise<Response>
 
   await env.INTEREST_KV.put(
     key,
-    JSON.stringify({ problem, email: email || null, submittedAt }),
+    JSON.stringify({ problem, email: email || null, name: name || null, org: org || null, submittedAt }),
   );
 
   if (env.ZOHO_CLIENT_ID && env.ZOHO_REFRESH_TOKEN) {
-    const { html } = buildNotificationEmail(problem, email, submittedAt);
+    const { html } = buildNotificationEmail(problem, email, submittedAt, name, org);
     try {
       await sendZohoMail(env, {
         to: NOTIFY_TO,

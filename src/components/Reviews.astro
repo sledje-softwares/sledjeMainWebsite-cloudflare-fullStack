@@ -1,0 +1,205 @@
+---
+/**
+ * Reviews: a full black band. "Still confused?" in the same heading
+ * style as "What we do" / "Where we exist", a quieter second line,
+ * then client quotes travelling top to bottom in a continuous column.
+ * ---------------------------------------------------------------
+ * The row is rendered twice; the copy is aria-hidden and the track
+ * slides exactly one copy's height, so the loop never jumps.
+ * Reduced motion: no slide, the quotes become a scrollable column.
+ *
+ * PLACEHOLDER quotes, names and companies. Replace with real,
+ * approved client reviews before launch.
+ */
+
+const reviews = [
+  {
+    quote: 'They mapped our whole order flow before writing a line of code. Dispatch errors dropped within a month.',
+    name: 'Client name',
+    role: 'Operations head, Supply chain company',
+  },
+  {
+    quote: 'We came in asking for an app. We left with a process that actually works, and then the app.',
+    name: 'Client name',
+    role: 'Founder, E-commerce brand',
+  },
+  {
+    quote: 'Claims that took a week now clear in a day, and the risky ones get flagged before they cost us.',
+    name: 'Client name',
+    role: 'Claims manager, Insurance firm',
+  },
+  {
+    quote: 'Our staff spend less time on paperwork and more time with students. That was the whole point.',
+    name: 'Client name',
+    role: 'Administrator, School group',
+  },
+  {
+    quote: 'Straight answers, no jargon, and they still pick up the phone after go-live.',
+    name: 'Client name',
+    role: 'Director, Services company',
+  },
+];
+---
+
+<section class="reviews" aria-labelledby="reviews-heading">
+  <div class="reviews-inner">
+    <h2 id="reviews-heading" class="reviews-heading">
+      <mark class="hl">Still confused?</mark>
+    </h2>
+    <p class="reviews-sub">What our clients say</p>
+  </div>
+
+  <div class="ticker">
+    <div class="track">
+      {[false, true].map((copy) => (
+        <ul class="row" aria-hidden={copy ? 'true' : undefined}>
+          {reviews.map((r) => (
+            <li class="review">
+              <blockquote>
+                <p class="quote">“{r.quote}”</p>
+              </blockquote>
+              <p class="who">
+                <span class="name">{r.name}</span>
+                <span class="role">{r.role}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .reviews {
+    --on-dark: #ffffff;
+    --on-dark-muted: rgb(255 255 255 / 0.6);
+    display: grid;
+    align-content: center;
+    gap: var(--space-xl);
+    min-height: max(36rem, 100svh);
+    padding: var(--space-2xl) var(--space-sm);
+    background: #000;
+    color: var(--on-dark);
+    overflow: hidden;
+  }
+
+  .reviews-inner,
+  .ticker {
+    width: 100%;
+    max-width: var(--layout-width);
+    margin-inline: auto;
+  }
+
+  /* Same type as "What we do" / "Where we exist". */
+  .reviews-heading {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+    font-weight: 650;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    color: var(--on-dark);
+  }
+
+  /* Pale, see-through marker, as on the other dark band. */
+  .reviews-heading :global(.hl) {
+    --marker: color-mix(in srgb, var(--color-marker) 30%, transparent);
+  }
+
+  .reviews-sub {
+    margin: var(--space-xs) 0 0;
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+    color: var(--on-dark-muted);
+  }
+
+  /* ---------- Ticker: a window the quotes travel down through ---------- */
+  .ticker {
+    height: min(30rem, 62svh);
+    overflow: hidden;
+    /* Quotes fade in at the top and out at the bottom. */
+    mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
+  }
+
+  .row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xl);
+    margin: 0;
+    padding: 0 0 var(--space-xl); /* same as gap, so the seam matches */
+    list-style: none;
+  }
+
+  .review {
+    max-width: 36rem;
+  }
+
+  .review blockquote {
+    margin: 0;
+  }
+
+  .quote {
+    margin: 0;
+    font-family: var(--font-voice);
+    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+    line-height: 1.2;
+    text-wrap: pretty;
+  }
+
+  .who {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3xs);
+    margin: var(--space-sm) 0 0;
+    font-size: 0.9375rem;
+  }
+
+  .name {
+    font-weight: 600;
+  }
+
+  .role {
+    color: var(--on-dark-muted);
+  }
+
+  /* Desktop: heading on the left, quotes streaming on the right. */
+  @media (min-width: 56rem) {
+    .reviews {
+      grid-template-columns: 1fr minmax(0, 36rem);
+      column-gap: var(--space-2xl);
+      align-items: center;
+      padding-inline: max(var(--space-sm), (100vw - var(--layout-width)) / 2);
+    }
+    .reviews-inner,
+    .ticker {
+      max-width: none;
+      margin: 0;
+    }
+    .ticker {
+      height: min(40rem, 80svh);
+    }
+  }
+
+  /* Two copies stacked; sliding by one copy's height loops seamlessly.
+     Starts shifted up one copy and travels down to 0. */
+  @media (prefers-reduced-motion: no-preference) {
+    .track {
+      animation: slide-down 30s linear infinite;
+    }
+  }
+
+  @keyframes slide-down {
+    from { transform: translateY(-50%); }
+    to { transform: translateY(0); }
+  }
+
+  /* No motion: the quotes sit still in a scrollable column. */
+  @media (prefers-reduced-motion: reduce) {
+    .ticker {
+      overflow-y: auto;
+    }
+    .row[aria-hidden] {
+      display: none;
+    }
+  }
+</style>

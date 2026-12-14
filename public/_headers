@@ -1,0 +1,16 @@
+# Cloudflare static-asset headers (copied to dist/ by astro build).
+# Photos and fonts keep their file names when unchanged, so browsers
+# may reuse them for 30 days without re-checking; after that they're
+# served from cache while a fresh copy is fetched in the background.
+# If a photo is replaced under the same name, visitors can see the old
+# one for up to 30 days: give the new file a new name instead.
+
+/images/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Astro's hashed build files never change under the same name.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -36,6 +36,8 @@
  * - automation: Jefferson Santos, unsplash.com/photos/9SoCnyQmkzI
  * - online:     Brooke Cagle, unsplash.com/photos/8jp-6SjVibM
  */
+import { placeholders } from '../config/photo-placeholders';
+
 const STEP_MS = 5000;
 
 const blocks = [
@@ -45,7 +47,7 @@ const blocks = [
     focus: '50% 50%',
     title: 'Stock, orders and suppliers in five spreadsheets.',
     text: 'We bring them into one system you can trust.',
-    link: { label: 'See how', href: '#services' },
+    link: { label: '', href: '#services' },
   },
   {
     id: 'automation',
@@ -55,7 +57,7 @@ const blocks = [
     focus: '30% 8%',
     title: 'Your team re-types the same data every day.',
     text: 'We build software that does the repetitive work for you.',
-    link: { label: 'See how', href: '#services' },
+    link: { label: '', href: '#services' },
   },
   {
     id: 'online',
@@ -63,7 +65,7 @@ const blocks = [
     focus: '62% 40%',
     title: 'Busy in store, invisible online.',
     text: 'We build the website and ordering that bring customers to you.',
-    link: { label: 'See how', href: '#services' },
+    link: { label: '', href: '#services' },
   },
 ];
 ---
@@ -89,20 +91,20 @@ const blocks = [
             <img
               class="block-photo"
               src={`/images/hero/hero-${b.id}-1200.webp`}
-              srcset={`/images/hero/hero-${b.id}-1200.webp 1200w, /images/hero/hero-${b.id}-2400.webp 2400w`}
+              srcset={`/images/hero/hero-${b.id}-1200.webp 1200w, /images/hero/hero-${b.id}-1600.webp 1600w, /images/hero/hero-${b.id}-2400.webp 2400w`}
               sizes="(min-width: 64rem) 92vw, 100vw"
               width="2400"
               height="1500"
               alt={b.alt}
-              style={`object-position: ${b.focus}; transform-origin: ${b.focus}`}
-              loading={i < 2 ? 'eager' : 'lazy'}
+              style={`object-position: ${b.focus}; transform-origin: ${b.focus}; background-image: url(${placeholders[`hero/${b.id}`]}); background-position: ${b.focus}`}
+              loading={i === 0 ? 'eager' : 'lazy'}
               fetchpriority={i === 0 ? 'high' : undefined}
               decoding="async"
             />
             <div class="block-body">
               <h2 class="block-title">{b.title}</h2>
               <p class="block-text">{b.text}</p>
-              <a class="block-link" href={b.link.href}>
+              <a class="block-link" href={b.link.href} aria-label={b.link.label || 'See what we do'}>
                 {b.link.label}
                 <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
                   <path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -251,6 +253,9 @@ const blocks = [
     width: 100%;
     height: 100%;
     object-fit: cover;
+    /* Tiny blurred preview (inline) until the full photo paints. */
+    background-size: cover;
+    background-repeat: no-repeat;
     /* Starts slightly zoomed; settles slowly while the block is
        current (see the motion block below). */
     transform: scale(1.06);
@@ -613,6 +618,14 @@ const blocks = [
     const blocks = [...track.querySelectorAll<HTMLElement>('[data-block]')];
     const dots = [...hero.querySelectorAll<HTMLButtonElement>('[data-dot]')];
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* Only block 1's photo loads up front, so it isn't competing for
+       bandwidth. Once the page has loaded, fetch the rest so they're
+       ready before the first advance. */
+    const loadRest = () =>
+      track.querySelectorAll('img[loading="lazy"]').forEach((img) => img.setAttribute('loading', 'eager'));
+    if (document.readyState === 'complete') loadRest();
+    else window.addEventListener('load', loadRest, { once: true });
 
     /* Copies make the loop endless in both directions (added here, so
        there's no duplicate without JS):

@@ -47,6 +47,7 @@ const sectors: Sector[] = [
   { id: 'insurance', name: 'Insurance', focus: '30% 50%', line: 'Spotting risky claims early, fast-tracking the clean ones.' },
   { id: 'education', name: 'Education', focus: '45% 45%', line: 'Less paperwork for schools, more time for teaching.' },
 ];
+import { placeholders } from '../config/photo-placeholders';
 ---
 
 <section id="work" class="sectors" aria-labelledby="sectors-heading" data-sectors>
@@ -57,12 +58,12 @@ const sectors: Sector[] = [
           class:list={['backdrop', { 'is-active': i === 0 }]}
           data-backdrop={i}
           src={`/images/sectors/sector-${s.id}-1200.webp`}
-          srcset={`/images/sectors/sector-${s.id}-1200.webp 1200w, /images/sectors/sector-${s.id}-2400.webp 2400w`}
+          srcset={`/images/sectors/sector-${s.id}-1200.webp 1200w, /images/sectors/sector-${s.id}-1600.webp 1600w, /images/sectors/sector-${s.id}-2400.webp 2400w`}
           sizes="100vw"
           width="2400"
           height="1500"
           alt=""
-          style={`object-position: ${s.focus}`}
+          style={`object-position: ${s.focus}; background-image: url(${placeholders[`sectors/${s.id}`]}); background-position: ${s.focus}`}
           loading="lazy"
           decoding="async"
         />
@@ -136,6 +137,9 @@ const sectors: Sector[] = [
     width: 100%;
     height: 100%;
     object-fit: cover;
+    /* Tiny blurred preview (inline) until the full photo paints. */
+    background-size: cover;
+    background-repeat: no-repeat;
     opacity: 0;
     transition: opacity var(--fade) ease;
   }

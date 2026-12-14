@@ -1,86 +1,500 @@
 ---
 /**
- * Trust: a rounded grey panel, centred at ~75% width, with the heading
- * on top and a real handshake below, arms running off the panel edges.
+ * Trust / how we work (id="process", the header's "Practices" link).
  * ---------------------------------------------------------------
- * White section after the dark "Where we exist" band. The photo's
- * wall was removed (transparent background), so the arms sit straight
- * on the panel grey.
+ * Opens on a skyline with the heading in the sky above the towers.
+ * Below it, across the dark water, the method is a journey: one route
+ * running left to right with five stops (name above the line, what
+ * you get below). Stops 1–3 sit on a yellow stretch of route, and a
+ * map-style legend under it says what yellow means: yours to keep.
+ * After stop 5 the route runs on off the edge: support doesn't end.
  *
- * Photo: supplied by the client (suited handshake on grey). Check
- * the licence / attribution terms of its source before launch.
- * Background removed and cropped for this section
- * (public/images/trust/).
+ * Scrolling (desktop): skyline and heading stay still and pinned; the
+ * water darkens a touch, the route draws left to right and each stop
+ * fades up in turn. Driven by scroll position (no timers), using only
+ * transform and opacity so it stays smooth.
+ *
+ * Phones, short screens and reduced motion: no pinning. The photo
+ * sits as a rounded panel with the heading; the journey runs top to
+ * bottom on a dark panel under it.
+ *
+ * Photo: Mike Chavarri, unsplash.com/photos/kZokA2VTKn4
+ * (Unsplash License, free for commercial use).
+ *
+ * PLACEHOLDER copy: confirm the wording, and especially the
+ * "yours to keep" promise, before launch.
  */
+import { placeholders } from '../config/photo-placeholders';
+
+const steps = [
+  { verb: 'Understand', get: 'Where time and money leak' },
+  { verb: 'Map', get: 'Your process on one page' },
+  { verb: 'Redesign', get: 'A better process, costed' },
+  { verb: 'Build', get: 'Working software, in stages' },
+  { verb: 'Support', get: 'One team that knows it all' },
+];
+
+const focus = '56% 42%';
 ---
 
-<section class="trust" aria-labelledby="trust-heading">
-  <div class="card">
+<section id="process" class="trust" aria-labelledby="trust-heading" data-trust>
+  <div class="stage">
+    <div class="photo" aria-hidden="true">
+      <img
+        src="/images/trust/skyline-1200.webp"
+        srcset="/images/trust/skyline-1200.webp 1200w, /images/trust/skyline-1600.webp 1600w, /images/trust/skyline-2400.webp 2400w"
+        sizes="100vw"
+        width="2400"
+        height="1600"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        data-skyline
+        style={`object-position: ${focus}; background-image: url(${placeholders['trust/skyline']}); background-position: ${focus}`}
+      />
+      <span class="shade"></span>
+    </div>
+
     <h2 id="trust-heading" class="trust-heading">
       Trust develops with your business process, not your problem statement.
     </h2>
 
-    <img
-      class="handshake"
-      src="/images/trust/handshake-1600.webp"
-      srcset="/images/trust/handshake-800.webp 800w, /images/trust/handshake-1600.webp 1600w"
-      sizes="(min-width: 56rem) 85vw, 110vw"
-      width="1600"
-      height="678"
-      alt="Two people in suits shaking hands, their arms reaching in from either side."
-      loading="lazy"
-      decoding="async"
-    />
+    <div class="journey">
+      <div class="track">
+        <span class="rail" aria-hidden="true">
+          <svg class="rail-end" viewBox="0 0 12 12"><path d="M1 1l5 5-5 5" /></svg>
+        </span>
+        <span class="keep-stroke" aria-hidden="true"></span>
+
+        <ol class="stops">
+          {
+            steps.map((s, i) => (
+              <li class:list={['stop', { 'is-kept': i < 3 }]} style={`--i: ${i}`}>
+                <h3 class="verb">{s.verb}</h3>
+                <span class="dot" aria-hidden="true" />
+                <p class="get">{s.get}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+
+      <!-- Map legend: the yellow stretch of the route, explained. -->
+      <p class="legend"><span class="swatch" aria-hidden="true"></span>Yours to keep, even if we stop after step 3.</p>
+    </div>
   </div>
 </section>
 
 <style>
+  /* =============== Base: static layout (phones, short screens,
+     reduced motion, no JS) =============== */
   .trust {
+    /* Scroll progress (0–1) of the journey's reveal, written by the
+       script. Static layout shows everything. */
+    --b: 1;
     padding: var(--space-2xl) var(--space-sm);
     background: var(--color-background);
   }
 
-  /* Apple-style tile: a soft grey panel, rounded, centred at ~75% of
-     the screen. Headline sits at the top, the handshake fills the
-     bottom and its arms run off the panel's left and right edges. */
-  .card {
-    width: min(100%, 75vw);
+  .stage {
+    position: relative;
+    width: min(100%, var(--layout-width));
     margin-inline: auto;
-    padding-top: clamp(var(--space-lg), 4.5vw, var(--space-xl));
-    background: var(--grey-50);
-    border-radius: clamp(1.25rem, 2.5vw, 2rem);
+  }
+
+  .photo {
+    position: relative;
+    height: clamp(26rem, 70svh, 40rem);
     overflow: hidden;
+    border-radius: clamp(1.25rem, 2.5vw, 2rem);
+    background: #2a3346;
+  }
+
+  .photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+
+  /* Darkens the sky for the heading. */
+  .shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(10 14 24 / 0.42) 0%, rgb(10 14 24 / 0.12) 38%, transparent 55%);
   }
 
   .trust-heading {
-    position: relative;
-    z-index: 1;
-    max-width: 22ch;
-    margin: 0 auto;
-    padding-inline: var(--space-md);
+    position: absolute;
+    top: clamp(var(--space-lg), 7svh, var(--space-xl));
+    left: 50%;
+    width: min(92%, 24ch);
+    margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(1.625rem, 1.1rem + 2vw, 2.625rem);
+    font-size: clamp(1.625rem, 1.1rem + 2.2vw, 3rem);
     font-weight: 650;
-    line-height: 1.08;
-    letter-spacing: -0.035em;
+    line-height: 1.06;
+    letter-spacing: -0.03em;
     text-align: center;
     text-wrap: balance;
-    color: var(--color-text);
+    color: #fff;
+    text-shadow: 0 1px 24px rgb(10 14 24 / 0.35);
+    translate: -50% 0;
   }
 
-  /* Slightly wider than the panel and centred, so the photo's own cut
-     edges fall outside it and the arms read as reaching in. Pulled up
-     under the heading (the photo's middle is empty above the clasp),
-     so the line sits just over the handshake. */
-  .handshake {
-    display: block;
-    width: 112%;
-    max-width: none;
+  /* =============== Journey: phones (vertical route) =============== */
+  .journey {
+    --ink: #fff;
+    --rail: rgb(255 255 255 / 0.3);
+    --dot: 0.875rem;
+    position: relative;
+    margin-top: calc(var(--space-xl) * -1);
+    padding: var(--space-lg) var(--space-md) var(--space-md);
+    color: var(--ink);
+    background: #0d121c;
+    border-radius: clamp(1.25rem, 2.5vw, 2rem);
+  }
+
+  .stops {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .stop {
+    position: relative;
+    padding: 0 0 var(--space-lg) calc(var(--dot) + var(--space-sm));
+  }
+
+  /* Vertical route segment from this stop down to the next; the
+     first three are highlighter yellow. */
+  .stop::before {
+    content: '';
+    position: absolute;
+    top: 0.5rem;
+    bottom: -0.5rem;
+    left: calc(var(--dot) / 2 - 1px);
+    width: 2px;
+    background: var(--rail);
+  }
+
+  .stop.is-kept::before {
+    left: calc(var(--dot) / 2 - 2px);
+    width: 4px;
+    background: var(--color-marker);
+  }
+
+  .stop:last-child::before {
+    bottom: 0;
+    background: linear-gradient(var(--rail), transparent);
+  }
+
+  .dot {
+    position: absolute;
+    top: 0.35rem;
+    left: 0;
+    width: var(--dot);
+    height: var(--dot);
+    background: #0d121c;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+  }
+
+  /* Kept stops: solid yellow, on the yellow stretch of route. */
+  .is-kept .dot {
+    background: var(--color-marker);
+    border-color: var(--color-marker);
+  }
+
+  .verb {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+
+  .get {
+    margin: var(--space-2xs) 0 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  /* Legend, as on a transit map: a yellow swatch and what it means. */
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    margin: var(--space-xs) 0 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .swatch {
+    flex: none;
+    width: 1.75rem;
+    height: 4px;
+    background: var(--color-marker);
+    border-radius: 2px;
+  }
+
+  .rail,
+  .keep-stroke {
+    display: none;
+  }
+
+  /* =============== Journey: desktop (one route, left to right) ===============
+     A five-column grid. Row 1: stop names. Row 2: the route, with a
+     dot at the start of each column. Row 3: what you get.
+     The rail and the yellow stroke are items in the same grid, so they
+     line up with the dots whatever the text does. */
+  @media (min-width: 60rem) {
+    .trust-heading {
+      width: max-content;
+      max-width: calc(100% - 2 * var(--space-lg));
+      font-size: clamp(1.5rem, 2.2vw, 2.5rem);
+      white-space: nowrap;
+    }
+
+    .journey {
+      --gap: var(--space-lg);
+      padding: var(--space-xl) var(--space-xl) var(--space-lg);
+    }
+
+    .track {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-rows: auto 2.5rem auto;
+      column-gap: var(--gap);
+    }
+
+    .stops {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-row: 1 / 4;
+      grid-template-columns: subgrid;
+      grid-template-rows: subgrid;
+      margin: 0;
+    }
+
+    .stop {
+      display: grid;
+      grid-row: 1 / 4;
+      grid-template-rows: subgrid;
+      padding: 0;
+    }
+
+    .stop::before {
+      display: none;
+    }
+
+    .verb {
+      align-self: end;
+      padding-bottom: 0.375rem;
+      font-size: clamp(1.375rem, 1rem + 0.8vw, 1.875rem);
+    }
+
+    .dot {
+      position: relative;
+      top: auto;
+      align-self: center;
+      z-index: 2;
+    }
+
+    .get {
+      margin-top: var(--space-xs);
+    }
+
+    /* The route: a thin line from stop 1 on past stop 5 to the panel
+       edge, ending in an open arrow (support carries on). */
+    .rail {
+      display: block;
+      grid-column: 1 / -1;
+      grid-row: 2;
+      align-self: center;
+      position: relative;
+      height: 2px;
+      margin: 0 calc(var(--space-lg) * -1) 0 calc(var(--dot) / 2);
+      background: var(--rail);
+    }
+
+    .rail-end {
+      position: absolute;
+      right: -0.125rem;
+      top: 50%;
+      width: 0.75rem;
+      height: 0.75rem;
+      translate: 0 -50%;
+      fill: none;
+      stroke: var(--rail);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Stops 1–3: this stretch of the route runs in yellow, slightly
+       heavier, from stop 1 to stop 3. Explained by the legend. */
+    .keep-stroke {
+      display: block;
+      grid-column: 1 / 3;
+      grid-row: 2;
+      align-self: center;
+      position: relative;
+      z-index: 1;
+      height: 4px;
+      margin: 0 calc(var(--gap) * -1 - var(--dot) / 2) 0 calc(var(--dot) / 2);
+      background: var(--color-marker);
+      border-radius: 2px;
+    }
+
+    .legend {
+      margin-top: var(--space-md);
+    }
+  }
+
+  /* =============== Pinned scroll sequence (desktop) ===============
+     Turned on by the script (data-scrolly) only when the screen is
+     wide and tall enough and motion is allowed. The section is taller
+     than the screen; the stage pins while you scroll through it. The
+     skyline and heading stay still; the journey reveals itself. */
+  .trust[data-scrolly] {
+    height: 220svh;
+    padding: 0;
+  }
+
+  .trust[data-scrolly] .stage {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  .trust[data-scrolly] .photo {
+    position: absolute;
+    inset: 0;
     height: auto;
-    margin: -3% 0 0 -6%;
+    border-radius: 0;
   }
 
-  @media (max-width: 47.99rem) {
-    .card { width: 100%; }
+  /* The water darkens as the journey arrives, so white type reads. */
+  .trust[data-scrolly] .shade {
+    background:
+      linear-gradient(180deg, rgb(10 14 24 / 0.42) 0%, rgb(10 14 24 / 0.12) 38%, transparent 55%),
+      linear-gradient(0deg, rgb(8 12 20 / calc(var(--b) * 0.82)) 0%, rgb(8 12 20 / calc(var(--b) * 0.55)) 42%, transparent 62%);
+  }
+
+  /* Heading sits just above the tallest tower. --spire is that spire's
+     height on screen: the photo (2400×1600, object-position y 42%)
+     covers the stage, so its drawn height is max(100svh, 66.67vw) and
+     the spire tip is 26.3% down it. */
+  .trust[data-scrolly] .trust-heading {
+    --photo-h: max(100svh, 66.67vw);
+    --spire: calc(42svh - 0.157 * var(--photo-h));
+    top: calc(var(--spire) - 2.25rem - 1.06em);
+  }
+
+  /* The journey sits on the water, no panel of its own. */
+  .trust[data-scrolly] .journey {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: var(--space-xl);
+    width: min(100% - 2 * var(--space-lg), var(--layout-width));
+    margin: 0 auto;
+    padding: 0 var(--space-lg) 0 0;
+    background: none;
+    border-radius: 0;
+  }
+
+  /* Reveal, left to right: the route draws, and each stop fades up
+     a short way in turn. --b runs 0 → 1 over the pinned scroll. */
+  .trust[data-scrolly] .rail,
+  .trust[data-scrolly] .keep-stroke {
+    transform-origin: left center;
+    will-change: transform;
+  }
+
+  .trust[data-scrolly] .rail {
+    scale: clamp(0, calc(var(--b) * 1.15), 1) 1;
+  }
+
+  .trust[data-scrolly] .keep-stroke {
+    scale: clamp(0, calc(var(--b) * 2.4), 1) 1;
+  }
+
+  .trust[data-scrolly] .legend {
+    opacity: clamp(0, calc(var(--b) * 4 - 2.6), 1);
+  }
+
+  .trust[data-scrolly] .stop {
+    --show: clamp(0, calc(var(--b) * 6.5 - var(--i) * 1.15), 1);
+    opacity: var(--show);
+    translate: 0 calc((1 - var(--show)) * 1.5rem);
+  }
+
+  @media (max-height: 52rem) {
+    .trust[data-scrolly] .journey {
+      bottom: var(--space-lg);
+    }
   }
 </style>
+
+<script>
+  const section = document.querySelector<HTMLElement>('[data-trust]');
+  const img = section?.querySelector<HTMLImageElement>('[data-skyline]');
+
+  if (section && img) {
+    /* Start the skyline download well before it's on screen, so it's
+       never caught loading mid-scroll. */
+    new IntersectionObserver(
+      (entries, io) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          img.loading = 'eager';
+          io.disconnect();
+        }
+      },
+      { rootMargin: '250% 0px' },
+    ).observe(section);
+
+    /* Pinned sequence only where it fits and motion is welcome. */
+    const fits = window.matchMedia(
+      '(min-width: 60rem) and (min-height: 44rem) and (prefers-reduced-motion: no-preference)',
+    );
+
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const rect = section.getBoundingClientRect();
+      const travel = rect.height - window.innerHeight;
+      const p = travel > 0 ? clamp(-rect.top / travel) : 1;
+      // 0–12%: skyline alone. 12–72%: journey reveals. 72–100%: hold.
+      section.style.setProperty('--b', clamp((p - 0.12) / 0.6).toFixed(4));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    const apply = () => {
+      if (fits.matches) {
+        section.setAttribute('data-scrolly', '');
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll, { passive: true });
+        update();
+      } else {
+        section.removeAttribute('data-scrolly');
+        window.removeEventListener('scroll', onScroll);
+        window.removeEventListener('resize', onScroll);
+        section.style.removeProperty('--b');
+      }
+    };
+    fits.addEventListener('change', apply);
+    apply();
+  }
+</script>

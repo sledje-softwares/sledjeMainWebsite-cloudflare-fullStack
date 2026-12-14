@@ -1,0 +1,130 @@
+---
+/**
+ * Tools band: a calm white strip between the dark "Where we exist"
+ * band and the skyline, with the logos of tools we work with sliding
+ * past. Logos only (names are alt text for screen readers).
+ * ---------------------------------------------------------------
+ * Logos are sized by visual weight, not one fixed height: a wide
+ * wordmark gets less height than a square icon, so they read evenly.
+ * The row is rendered twice (the copy aria-hidden) and the track
+ * slides one copy's width, so the loop never jumps.
+ * Logos load up front at low priority (48 KB in all): lazy loading
+ * would skip the ones still off to the side and they'd pop in late.
+ * Reduced motion: no slide, the logos wrap and sit centred.
+ */
+import { tools } from '../config/tools';
+
+// Height in rem: about 2.4rem for a square logo, less for wide ones.
+const sized = tools.map((t) => {
+  const h = Math.min(2.6, 2.4 / Math.sqrt(t.ratio));
+  return { ...t, h: +h.toFixed(3), w: +(h * t.ratio).toFixed(3) };
+});
+---
+
+<section class="tools" aria-labelledby="tools-heading">
+  <h2 id="tools-heading" class="tools-line"></h2>
+
+  <div class="ticker">
+    <div class="track">
+      {
+        [false, true].map((copy) => (
+          <ul class="row" aria-hidden={copy ? 'true' : undefined}>
+            {sized.map((t) => (
+              <li class="logo">
+                <img
+                  src={t.src}
+                  alt={copy ? '' : t.name}
+                  style={`height: ${t.h}rem; width: ${t.w}rem`}
+                  fetchpriority="low"
+                  decoding="async"
+                />
+              </li>
+            ))}
+          </ul>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .tools {
+    padding: clamp(var(--space-lg), 4vw, var(--space-xl)) 0 clamp(var(--space-xl), 7vw, var(--space-2xl));
+    background: var(--color-background);
+    overflow: hidden;
+  }
+
+  .tools-line {
+    margin: 0 auto clamp(var(--space-lg), 4vw, var(--space-xl));
+    padding-inline: var(--space-sm);
+    font-family: var(--font-display);
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    text-align: center;
+    color: var(--color-text-muted);
+  }
+
+  /* Logos fade in and out at the screen edges. */
+  .ticker {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+
+  .track {
+    display: flex;
+    width: max-content;
+  }
+
+  .row {
+    --gap: clamp(3.5rem, 7vw, 6.5rem);
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--gap);
+    margin: 0;
+    padding: 0 var(--gap) 0 0; /* same as the gap, so the seam matches */
+    list-style: none;
+  }
+
+  .logo {
+    display: grid;
+    place-items: center;
+    height: 3rem;
+  }
+
+  .logo img {
+    display: block;
+    max-width: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .track {
+      animation: tools-slide 50s linear infinite;
+    }
+  }
+
+  @keyframes tools-slide {
+    to { transform: translateX(-50%); }
+  }
+
+  /* No motion: one row of logos, wrapped and centred. */
+  @media (prefers-reduced-motion: reduce) {
+    .ticker {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+    .track {
+      width: auto;
+    }
+    .row {
+      flex-wrap: wrap;
+      justify-content: center;
+      row-gap: var(--space-md);
+      padding: 0 var(--space-sm);
+    }
+    .row[aria-hidden] {
+      display: none;
+    }
+  }
+</style>
